@@ -1,0 +1,9 @@
+comparison,metric,med1,med2,p_value
+Allopatric Cross-Family vs Random Unrelated Pairs (Null),timbre_cosine_dist,0.38984,0.94057,1.4164718079041205e-12
+Sympatric Cross-Family vs Random Unrelated Pairs (Null),timbre_cosine_dist,0.33074,0.94057,1.3883366293085439e-12
+Allopatric Cross-Family vs Random Unrelated Pairs (Null),dtw_ordered_dist,0.35294,0.4237,8.689656445803363e-8
+Sympatric Cross-Family vs Allopatric Cross-Family,dtw_ordered_dist,0.34037,0.35294,0.9804578537580465
+Sister-Species (Same-Genus) vs Allopatric Cross-Family,dtw_ordered_dist,0.32329,0.35294,0.13068134293993156
+Sister-Species (Same-Genus) vs Allopatric Cross-Family,syntax_gain,0.00399,0.00259,0.3314558477150565
+Allopatric Cross-Family vs Random Unrelated Pairs (Null),syntax_gain,0.00259,3e-5,0.08043244729850059
+Sympatric Cross-Family vs Random Unrelated Pairs (Null),syntax_gain,6.5e-4,3e-5,0.38610044084882067

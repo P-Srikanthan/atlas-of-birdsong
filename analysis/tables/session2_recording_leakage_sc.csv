@@ -1,0 +1,13 @@
+layer,metric,n_pairs,observed_pct,chance_baseline_pct,enrichment_ratio,solo_vs_chorus_p
+Songs,Cross-family lookalike: Same Country (All),1271,10.071,3.304,3.05,NA
+Songs,Cross-family lookalike: Same Country (100% Solo clips),1165,10.558,3.304,3.2,0.08105888128743613
+Songs,Cross-family lookalike: Same Country (<100% Solo / Chorus),106,4.717,3.304,1.43,0.08105888128743613
+Songs,Cross-family lookalike: Same Recordist (All),7449,3.705,1.759,2.11,NA
+Songs,Top-1 Overall Neighbor: Same Country (All),1731,18.949,3.304,5.74,NA
+Songs,Top-1 Overall Neighbor: Same Recordist (All),7449,4.779,1.759,2.72,NA
+Calls,Cross-family lookalike: Same Country (All),1417,9.951,3.255,3.06,NA
+Calls,Cross-family lookalike: Same Country (100% Solo clips),1301,9.454,3.255,2.9,0.05380269281614247
+Calls,Cross-family lookalike: Same Country (<100% Solo / Chorus),116,15.517,3.255,4.77,0.05380269281614247
+Calls,Cross-family lookalike: Same Recordist (All),7835,3.625,1.737,2.09,NA
+Calls,Top-1 Overall Neighbor: Same Country (All),1819,18.142,3.255,5.57,NA
+Calls,Top-1 Overall Neighbor: Same Recordist (All),7835,4.939,1.737,2.84,NA

@@ -1,0 +1,6 @@
+vocal_learning_group,is_vocal_learner,n_species,pct_of_atlas,n_with_song_emb,n_with_call_emb,n_with_both_sc,n_in_cladetree,n_in_birdtree,n_with_avonet_mass,median_clips,mean_solo_frac
+Oscines,TRUE,4203,47.7,3696,3718,3553,4203,2849,4086,5,0.9561
+Other_NonLearners,FALSE,2756,31.28,2131,2418,2043,2756,1858,2658,4,0.9497
+Suboscines,FALSE,1270,14.41,1191,1171,1157,1270,870,1243,5,0.9673
+Hummingbirds,TRUE,295,3.35,228,258,222,295,196,291,4,0.9396
+Parrots,TRUE,288,3.27,203,270,203,288,212,271,4,0.9278

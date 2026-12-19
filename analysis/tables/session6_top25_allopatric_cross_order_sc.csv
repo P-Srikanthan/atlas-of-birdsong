@@ -1,0 +1,51 @@
+layer,rank,species_a,sci_a,fam_a,ord_a,species_b,sci_b,fam_b,ord_b,perch_cosine,geo_dist_km,mass_a,mass_b,hab_a,hab_b
+Songs,1,Andaman Coucal,Centropus andamanensis,Cuculidae,Cuculiformes,New Guinea Bronzewing,Henicophaps albifrons,Columbidae,Columbiformes,0.7481,5613.2,164,247,2,3
+Songs,2,Chestnut Piculet,Picumnus cinnamomeus,Picidae,Piciformes,Common Sunbird-Asity,Neodrepanis coruscans,Philepittidae,Passeriformes,0.7256,13747.7,11.3,6.5,2,1
+Songs,3,Gray-legged Tinamou,Crypturellus duidae,Tinamidae,Tinamiformes,Black-crowned Pitta,Erythropitta ussheri,Pittidae,Passeriformes,0.7239,19172.8,426,55.3,1,1
+Songs,4,Brazilian Tinamou,Crypturellus strigulosus,Tinamidae,Tinamiformes,Black-crowned Pitta,Erythropitta ussheri,Pittidae,Passeriformes,0.6986,19379.5,430.6,55.3,1,1
+Songs,5,White-mantled Barbet,Capito hypoleucus,Capitonidae,Piciformes,New Guinea Bronzewing,Henicophaps albifrons,Columbidae,Columbiformes,0.6895,16083.3,70.9,247,1,3
+Songs,6,Red-breasted Coua,Coua serriana,Cuculidae,Cuculiformes,Black-headed Berryeater,Carpornis melanocephala,Cotingidae,Passeriformes,0.6884,9646.9,293,64.2,1,1
+Songs,7,Jack Snipe,Lymnocryptes minimus,Scolopacidae,Charadriiformes,Egyptian Nightjar,Caprimulgus aegyptius,Caprimulgidae,Caprimulgiformes,0.6813,3926.7,50.1,77.3,3,3
+Songs,8,Sombre Pigeon,Cryptophaps poecilorrhoa,Columbidae,Columbiformes,Long-wattled Umbrellabird,Cephalopterus penduliger,Cotingidae,Passeriformes,0.6786,17796.3,467,338,1,1
+Songs,9,Spangled Honeyeater,Melipotes ater,Meliphagidae,Passeriformes,Helmeted Woodpecker,Celeus galeatus,Picidae,Piciformes,0.6742,15924.5,114,124,1,1
+Songs,10,Gyrfalcon,Falco rusticolus,Falconidae,Falconiformes,Black Currawong,Strepera fuliginosa,Artamidae,Passeriformes,0.6638,16231.3,1431.7,375.5,3,1
+Songs,11,Goliath Coucal,Centropus goliath,Cuculidae,Cuculiformes,Painted Buttonquail,Turnix varius,Turnicidae,Charadriiformes,0.6478,3798.9,499.4,90.2,2,2
+Songs,12,Common Ground Dove,Columbina passerina,Columbidae,Columbiformes,Red-chested Flufftail,Sarothrura rufa,Sarothruridae,Gruiformes,0.6478,10779.7,35.4,37.7,2,1
+Songs,13,Violet Sabrewing,Campylopterus hemileucurus,Trochilidae,Apodiformes,Painted Tody-Flycatcher,Todirostrum pictum,Tyrannidae,Passeriformes,0.644,3701.2,9.7,6.8,1,1
+Songs,14,Slaty-breasted Tinamou,Crypturellus boucardi,Tinamidae,Tinamiformes,Papuan Pitta,Erythropitta macklotii,Pittidae,Passeriformes,0.6429,14502.2,435.6,72.4,1,1
+Songs,15,White-winged Potoo,Nyctibius leucopterus,Nyctibiidae,Nyctibiiformes,Black-crowned Pitta,Erythropitta ussheri,Pittidae,Passeriformes,0.641,19731.2,86.4,55.3,1,1
+Songs,16,Temminck's Stint,Calidris temminckii,Scolopacidae,Charadriiformes,Black-throated Thistletail,Asthenes harterti,Furnariidae,Passeriformes,0.6402,13968.4,23,12.9,3,2
+Songs,17,Golden Nightjar,Caprimulgus eximius,Caprimulgidae,Caprimulgiformes,Jack Snipe,Lymnocryptes minimus,Scolopacidae,Charadriiformes,0.6387,7465.3,66.3,50.1,3,3
+Songs,18,Black-throated Wren-Babbler,Turdinus atrigularis,Pellorneidae,Passeriformes,Choco Poorwill,Nyctiphrynus rosenbergi,Caprimulgidae,Caprimulgiformes,0.6381,18277.3,66.3,52,1,1
+Songs,19,Striated Antthrush,Chamaeza nobilis,Formicariidae,Passeriformes,New Guinea Bronzewing,Henicophaps albifrons,Columbidae,Columbiformes,0.6376,16601.8,123,247,1,3
+Songs,20,Bay Coucal,Centropus celebensis,Cuculidae,Cuculiformes,Chestnut-throated Huet-huet,Pteroptochos castaneus,Rhinocryptidae,Passeriformes,0.6366,15549.3,244.4,160.6,1,1
+Songs,21,Whiskered Pitta,Erythropitta kochi,Pittidae,Passeriformes,Bare-shanked Screech-Owl,Megascops clarkii,Strigidae,Strigiformes,0.6364,16100.1,116,158.5,1,1
+Songs,22,Graceful Pitta,Erythropitta venusta,Pittidae,Passeriformes,Gray-legged Tinamou,Crypturellus duidae,Tinamidae,Tinamiformes,0.6341,18396.8,61.5,426,1,1
+Songs,23,Black-throated Babbler,Stachyris nigricollis,Timaliidae,Passeriformes,White-spotted Flufftail,Sarothrura pulchra,Sarothruridae,Gruiformes,0.6337,9807,26.2,45.2,1,1
+Songs,24,Red-billed Dwarf Hornbill,Lophoceros camurus,Bucerotidae,Bucerotiformes,Diard's Trogon,Harpactes diardii,Trogonidae,Trogoniformes,0.6324,10863.7,103.8,98.3,1,1
+Songs,25,Chukar,Alectoris chukar,Phasianidae,Galliformes,Southern Yellow-billed Hornbill,Tockus leucomelas,Bucerotidae,Bucerotiformes,0.629,8733.4,502.1,188.3,3,3
+Calls,1,Common Ground Dove,Columbina passerina,Columbidae,Columbiformes,Hume's Boobook,Ninox obscura,Strigidae,Strigiformes,0.6995,17090.7,35.4,191,2,1
+Calls,2,Kea,Nestor notabilis,Strigopidae,Psittaciformes,Ferruginous Hawk,Buteo regalis,Accipitridae,Accipitriformes,0.6652,12531.9,863,1437.2,2,3
+Calls,3,Little Sunangel,Heliangelus micraster,Trochilidae,Apodiformes,Brownish-flanked Bush Warbler,Horornis fortipes,Cettiidae,Passeriformes,0.6651,17383.5,3.9,9.6,1,1
+Calls,4,White-capped Albatross,Thalassarche cauta,Diomedeidae,Procellariiformes,Chilean Flamingo,Phoenicopterus chilensis,Phoenicopteridae,Phoenicopteriformes,0.6599,11886.3,3897.7,2277,3,3
+Calls,5,Chatham Islands Shag,Leucocarbo onslowi,Phalacrocoracidae,Suliformes,Australian Pelican,Pelecanus conspicillatus,Pelecanidae,Pelecaniformes,0.6517,4599.6,2072.7,5505,3,3
+Calls,6,Moss-backed Sparrow,Arremon dorbignii,Passerellidae,Passeriformes,Buff-tailed Coronet,Boissonneaua flavescens,Trochilidae,Apodiformes,0.6495,3090.7,26.1,8.2,1,1
+Calls,7,Bat Falcon,Falco rufigularis,Falconidae,Falconiformes,Sharp-shinned Hawk,Accipiter striatus,Accipitridae,Accipitriformes,0.6329,5735.6,163.6,130.6,2,1
+Calls,8,Cuban Trogon,Priotelus temnurus,Trogonidae,Trogoniformes,African Barred Owlet,Glaucidium capense,Strigidae,Strigiformes,0.6287,12371.6,53.4,122,1,2
+Calls,9,Pied Puffbird,Notharchus tectus,Bucconidae,Piciformes,Patagonian Tyrant,Colorhamphus parvirostris,Tyrannidae,Passeriformes,0.6266,5033.3,26.8,10.6,2,1
+Calls,10,Dusky Grouse,Dendragapus obscurus,Phasianidae,Galliformes,King Eider,Somateria spectabilis,Anatidae,Anseriformes,0.6258,4374.3,1047.3,1616.7,1,3
+Calls,11,Dwarf Tinamou,Taoniscus nanus,Tinamidae,Tinamiformes,Sakhalin Leaf Warbler,Phylloscopus borealoides,Phylloscopidae,Passeriformes,0.6245,17074.9,43,9.8,2,2
+Calls,12,White-crested Spadebill,Platyrinchus platyrhynchos,Tyrannidae,Passeriformes,Bristle-nosed Barbet,Gymnobucco peli,Lybiidae,Piciformes,0.6235,7728.8,12,52,1,1
+Calls,13,Abyssinian Roller,Coracias abyssinicus,Coraciidae,Coraciiformes,Western Bowerbird,Chlamydera guttata,Ptilonorhynchidae,Passeriformes,0.6206,12254,102,136,2,2
+Calls,14,Solitary Tinamou,Tinamus solitarius,Tinamidae,Tinamiformes,Sulawesi Scops-Owl,Otus manadensis,Strigidae,Strigiformes,0.6192,17044.5,1386.4,88,1,1
+Calls,15,Rufous-tailed Attila,Attila phoenicurus,Tyrannidae,Passeriformes,Barred Hawk,Morphnarchus princeps,Accipitridae,Accipitriformes,0.6149,4388.2,32.3,1000,1,1
+Calls,16,Chilean Skua,Stercorarius chilensis,Stercorariidae,Charadriiformes,Great Crested Grebe,Podiceps cristatus,Podicipedidae,Podicipediformes,0.6146,16400.7,1367.8,731,3,3
+Calls,17,Snowy Sheathbill,Chionis albus,Chionidae,Charadriiformes,Common Pochard,Aythya ferina,Anatidae,Anseriformes,0.6144,16804.3,675.7,823,3,3
+Calls,18,Pied Falconet,Microhierax melanoleucos,Falconidae,Falconiformes,Dusky Myzomela,Myzomela obscura,Meliphagidae,Passeriformes,0.6121,5550.3,64.2,11.9,2,2
+Calls,19,Great Skua,Stercorarius skua,Stercorariidae,Charadriiformes,Spanish Eagle,Aquila adalberti,Accipitridae,Accipitriformes,0.611,3012.2,1338.2,2958,3,1
+Calls,20,Crested Kingfisher,Megaceryle lugubris,Alcedinidae,Coraciiformes,Spur-winged Lapwing,Vanellus spinosus,Charadriidae,Charadriiformes,0.6107,9447.1,271,188,2,3
+Calls,21,Red-necked Grebe,Podiceps grisegena,Podicipedidae,Podicipediformes,Gray Teal,Anas gracilis,Anatidae,Anseriformes,0.6104,13906.1,1023,488.1,3,3
+Calls,22,Hall's Babbler,Pomatostomus halli,Pomatostomidae,Passeriformes,Bare-faced Go-away-bird,Crinifer personatus,Musophagidae,Musophagiformes,0.6071,11867.1,41.8,NA,2,NA
+Calls,23,Papuan Frogmouth,Podargus papuensis,Podargidae,Podargiformes,White-fronted Scops-Owl,Otus sagittatus,Strigidae,Strigiformes,0.6068,4926,375.7,122.6,3,1
+Calls,24,Gray Hawk,Buteo plagiatus,Accipitridae,Accipitriformes,Indian Pitta,Pitta brachyura,Pittidae,Passeriformes,0.6062,15087.6,519,55.5,1,1
+Calls,25,Short-tailed Hawk,Buteo brachyurus,Accipitridae,Accipitriformes,Indian Pitta,Pitta brachyura,Pittidae,Passeriformes,0.606,15458,496,55.5,1,1

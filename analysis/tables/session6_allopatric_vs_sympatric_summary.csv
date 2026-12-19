@@ -1,0 +1,4 @@
+geo_regime,n_species,pct_of_xfam,mean_xfam_sim,median_xfam_sim,pct_cross_order,pct_both_solo,mean_abs_log_mass_diff,pct_same_hab,pct_same_life
+"Sympatric (<1,000 km)",1228,15.18,0.5388,0.5374,36.07,64.25,0.327,62.38,60.59
+"Regional (1,000-3,000 km)",2074,25.63,0.5285,0.5209,38.57,63.79,0.347,56.17,54.97
+"Allopatric (>3,000 km)",4789,59.19,0.5137,0.5113,47.78,63.19,0.352,52.39,46.15

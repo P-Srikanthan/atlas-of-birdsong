@@ -1,0 +1,4 @@
+trait_block,n_species,raw_mantel_r,raw_mantel_p,partial_mantel_r_given_phylo,partial_mantel_p
+Body Mass (log10 Mass),1169,0.316,0.002,0.2295,0.002
+Size-Free Beak Shape (2D),1169,0.0973,0.002,0.0165,0.018
+Habitat Density (AAH),1169,0.24,0.002,0.2234,0.002

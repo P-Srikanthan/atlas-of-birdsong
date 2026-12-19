@@ -1,0 +1,32 @@
+[
+  {
+    "layer": "All",
+    "n_species": 8812,
+    "trustworthiness_k10": 0.90719,
+    "continuity_k10": 0.9526,
+    "knn_recall_k10": 0.16005,
+    "same_genus_p1": 0.43475,
+    "same_family_p1": 0.6086,
+    "same_order_p1": 0.83159
+  },
+  {
+    "layer": "Songs",
+    "n_species": 7449,
+    "trustworthiness_k10": 0.87015,
+    "continuity_k10": 0.94888,
+    "knn_recall_k10": 0.14155,
+    "same_genus_p1": 0.34367,
+    "same_family_p1": 0.50906,
+    "same_order_p1": 0.79084
+  },
+  {
+    "layer": "Calls",
+    "n_species": 7835,
+    "trustworthiness_k10": 0.86861,
+    "continuity_k10": 0.93935,
+    "knn_recall_k10": 0.13173,
+    "same_genus_p1": 0.28551,
+    "same_family_p1": 0.46024,
+    "same_order_p1": 0.77013
+  }
+]

@@ -1,0 +1,13 @@
+cohort,vocal_type,n_species,mantel_r,partial_mantel_r,partial_mantel_p,k_mult_50pc,k_mult_p
+Global Paired,Songs,1000,0.2168,0.2115,0.001,0.1758,0.005
+Global Paired,Calls,1000,0.1752,0.1689,0.001,0.1649,0.005
+Oscines,Songs,500,0.1682,0.1405,0.001,0.2732,0.005
+Oscines,Calls,500,0.1407,0.1108,0.001,0.2405,0.005
+Parrots,Songs,199,0.4444,0.3055,0.001,0.1879,0.005
+Parrots,Calls,199,0.4261,0.2977,0.001,0.1958,0.005
+Hummingbirds,Songs,191,0.1943,0.1888,0.001,0.1818,0.005
+Hummingbirds,Calls,191,0.232,0.2291,0.001,0.1973,0.005
+Suboscines,Songs,500,0.1975,0.1453,0.001,0.2482,0.005
+Suboscines,Calls,500,0.1551,0.1022,0.001,0.2235,0.005
+Other_NonLearners,Songs,500,0.1436,0.1412,0.001,0.1898,0.005
+Other_NonLearners,Calls,500,0.1267,0.1238,0.001,0.1836,0.005

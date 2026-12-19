@@ -1,0 +1,7 @@
+metric,n_pairs,observed_pct,chance_baseline_pct,enrichment_ratio
+Cross-family lookalike: Same Country (All),1462,11.491,3.215,3.57
+Cross-family lookalike: Same Country (100% Solo clips),1210,11.57,3.215,3.6
+Cross-family lookalike: Same Country (<100% Solo / Chorus),207,10.145,3.215,3.16
+Cross-family lookalike: Same Recordist (All),8812,4.358,1.749,2.49
+Top-1 Overall Neighbor: Same Country (All),2038,21.737,3.215,6.76
+Top-1 Overall Neighbor: Same Recordist (All),8812,5.527,1.749,3.16

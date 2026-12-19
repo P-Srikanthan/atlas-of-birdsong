@@ -1,0 +1,6 @@
+clade,n_xord,median_xfam_sim,median_mass_g,median_nb_mass_g,mean_abs_log10_mass_diff,pct_same_hab_density,pct_same_lifestyle
+Tinamiformes (Tinamous),45,0.531,453,72.4,0.752,55.6,51.1
+Falconiformes (Falcons),41,0.515,234.2,166,0.323,51.2,34.1
+Accipitriformes (Hawks/Eagles),156,0.515,746,170.8,0.692,44.9,38.5
+All Cross-Order Lookalikes (Global),3567,0.513,108.5,100.7,0.463,54.8,42.5
+Random Cross-Order Pairs (Null Baseline),11954,NA,59.9,62,0.956,33.9,33
