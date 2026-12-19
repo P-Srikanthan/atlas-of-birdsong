@@ -20,6 +20,7 @@ import {
   Globe2,
   GitBranch,
   BookOpen,
+  FileText,
 } from "lucide-react";
 import { AtlasPayload, AtlasTab, SearchHit, SearchMode, SpeciesRecord, VocalLayer, VocalLayerOverlay } from "./types";
 import { getOrderColor, rgbToCss } from "./colors";
@@ -28,6 +29,7 @@ import { SpeciesDrawer } from "./components/SpeciesDrawer";
 import { WorldMapView } from "./components/WorldMapView";
 import { PhylogenyView } from "./components/PhylogenyView";
 import { MethodologyView } from "./components/MethodologyView";
+import { DeepDiveReportView } from "./components/DeepDiveReportView";
 
 const SOUND_PRESETS = [
   "melodious flute whistle",
@@ -58,7 +60,7 @@ export default function App() {
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AtlasTab>(() => {
     const p = new URLSearchParams(window.location.search).get("tab");
-    return p === "world" || p === "phylogeny" || p === "about" ? p : "acoustic";
+    return p === "world" || p === "phylogeny" || p === "report" || p === "about" ? p : "acoustic";
   });
   const [vocalLayer, setVocalLayer] = useState<VocalLayer>("all");
   const [songOverlay, setSongOverlay] = useState<VocalLayerOverlay | null>(null);
@@ -787,6 +789,12 @@ export default function App() {
         />
       )}
 
+      {activeTab === "report" && (
+        <DeepDiveReportView
+          onExploreAtlas={() => setActiveTab("acoustic")}
+        />
+      )}
+
       {activeTab === "about" && (
         <MethodologyView
           meta={atlas.meta}
@@ -835,6 +843,15 @@ export default function App() {
               onClick={() => setActiveTab("phylogeny")}
             >
               <GitBranch size={12} /> Phylogeny
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "report"}
+              className={activeTab === "report" ? "active" : ""}
+              onClick={() => setActiveTab("report")}
+            >
+              <FileText size={12} /> Analysis
             </button>
             <button
               type="button"

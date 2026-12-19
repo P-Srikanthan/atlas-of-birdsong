@@ -46,7 +46,7 @@ export const MethodologyView: React.FC<Props> = ({ meta, onExploreAtlas }) => {
             viewBox="0 0 760 340"
             className="workflow-svg"
             role="img"
-            aria-label="Diagram of the Atlas of Birdsong v4 bioacoustic, visual, and text alignment workflow"
+            aria-label="Diagram of the Atlas of Birdsong bioacoustic, visual, and text alignment workflow"
           >
             <defs>
               <marker id="arr-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -331,7 +331,7 @@ export const MethodologyView: React.FC<Props> = ({ meta, onExploreAtlas }) => {
             <span>Return to Acoustic Map</span>
           </button>
           <span className="method-colophon">
-            <BookOpen size={14} /> Atlas of Birdsong v4 · Perch 2.0 · BioCLIP-2 · Deck.gl
+            <BookOpen size={14} /> Atlas of Birdsong · Perch 2.0 · BioCLIP-2 · Deck.gl
           </span>
         </footer>
       </article>
