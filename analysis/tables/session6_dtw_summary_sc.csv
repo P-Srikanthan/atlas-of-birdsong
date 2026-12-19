@@ -1,0 +1,9 @@
+layer,pair_type,n_pairs,median_perch_cos,median_timbre_dist,median_centroid_diff_hz,median_peak_freq_diff_hz,median_dtw_ordered,median_dtw_shuffled,median_syntax_gain,pct_positive_syntax_gain
+Songs,Sister-Species (Same-Genus),50,0.789,0.2836,405.5,232.9,0.3102,0.344,0.01152,72
+Songs,Sympatric Cross-Family,50,0.6305,0.514,469.1,414.6,0.3766,0.3722,-9.4e-4,48
+Songs,Allopatric Cross-Family,50,0.6606,0.278,327,155.7,0.3395,0.3457,0.00201,62
+Songs,Random Unrelated Pairs (Null),50,NA,0.9671,2361.5,2885.7,0.444,0.4365,1.9e-4,54
+Calls,Sister-Species (Same-Genus),50,0.7641,0.3668,333.3,645.8,0.3119,0.3208,0.00208,56
+Calls,Sympatric Cross-Family,50,0.6133,0.4923,817.2,804.6,0.3459,0.3471,1e-5,50
+Calls,Allopatric Cross-Family,50,0.6675,0.4723,664.7,723.2,0.3382,0.342,4e-4,52
+Calls,Random Unrelated Pairs (Null),50,NA,0.8581,2186.4,2036.2,0.3818,0.3806,-0.00109,44

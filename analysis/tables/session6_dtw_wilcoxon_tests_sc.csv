@@ -1,0 +1,19 @@
+layer,comparison,metric,med1,med2,p_value
+Songs,Allopatric Cross-Family vs Random Unrelated Pairs (Null),timbre_cosine_dist,0.27804,0.96708,5.155888975164471e-11
+Songs,Sympatric Cross-Family vs Random Unrelated Pairs (Null),timbre_cosine_dist,0.51397,0.96708,5.455816352779903e-8
+Songs,Allopatric Cross-Family vs Random Unrelated Pairs (Null),dtw_ordered_dist,0.33954,0.444,1.518072827338675e-9
+Songs,Sympatric Cross-Family vs Allopatric Cross-Family,dtw_ordered_dist,0.37661,0.33954,0.013718901811779278
+Songs,Sister-Species (Same-Genus) vs Allopatric Cross-Family,dtw_ordered_dist,0.31024,0.33954,0.42589476304532514
+Songs,Sister-Species (Same-Genus) vs Allopatric Cross-Family,syntax_gain,0.01152,0.00201,0.02811473889038519
+Songs,Sister-Species (Same-Genus) vs Random Unrelated Pairs (Null),syntax_gain,0.01152,1.9e-4,1.2138866342650618e-4
+Songs,Allopatric Cross-Family vs Random Unrelated Pairs (Null),syntax_gain,0.00201,1.9e-4,0.11205463999098722
+Songs,Sympatric Cross-Family vs Random Unrelated Pairs (Null),syntax_gain,-9.4e-4,1.9e-4,0.8713020998815628
+Calls,Allopatric Cross-Family vs Random Unrelated Pairs (Null),timbre_cosine_dist,0.47234,0.85812,7.835450154710788e-7
+Calls,Sympatric Cross-Family vs Random Unrelated Pairs (Null),timbre_cosine_dist,0.49232,0.85812,1.3363625233637172e-7
+Calls,Allopatric Cross-Family vs Random Unrelated Pairs (Null),dtw_ordered_dist,0.3382,0.38183,2.915412396151818e-4
+Calls,Sympatric Cross-Family vs Allopatric Cross-Family,dtw_ordered_dist,0.34587,0.3382,0.9203757735227216
+Calls,Sister-Species (Same-Genus) vs Allopatric Cross-Family,dtw_ordered_dist,0.31185,0.3382,0.41004668638288677
+Calls,Sister-Species (Same-Genus) vs Allopatric Cross-Family,syntax_gain,0.00208,4e-4,0.6466370623075913
+Calls,Sister-Species (Same-Genus) vs Random Unrelated Pairs (Null),syntax_gain,0.00208,-0.00109,0.10157151414757681
+Calls,Allopatric Cross-Family vs Random Unrelated Pairs (Null),syntax_gain,4e-4,-0.00109,0.22898732310209974
+Calls,Sympatric Cross-Family vs Random Unrelated Pairs (Null),syntax_gain,1e-5,-0.00109,0.42589476304532514
