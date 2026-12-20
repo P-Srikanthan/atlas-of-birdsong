@@ -2224,7 +2224,7 @@ button, input, select {
 
 .report-toc {
   position: sticky;
-  top: 16px;
+  top: 116px;
   width: 230px;
   flex-shrink: 0;
   background: var(--paper-elevated);
@@ -2476,9 +2476,9 @@ button, input, select {
 /* Right Sticky Reference Side Panel */
 .report-ref-panel {
   position: sticky;
-  top: 16px;
+  top: 116px;
   width: 340px;
-  max-height: calc(100vh - 160px);
+  max-height: calc(100vh - 136px);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;

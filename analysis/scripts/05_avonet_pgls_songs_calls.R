@@ -257,8 +257,8 @@ p_t <- ggplot(t_plot, aes(x = layer_pc, y = term_label, fill = abs(t_value))) +
 p5_sc <- p_r2 + p_t +
   plot_layout(widths = c(1.15, 1.0)) +
   plot_annotation(
-    title = "AVONET Allometry, Beak Mechanics & Habitat Adaptation: Songs-Only vs. Calls-Only (RQ4)",
-    caption = "Source: Atlas of Birdsong v4 + AVONET (Tobias et al. 2022) + CladeTree (McTavish et al. 2025). *** p<0.001, ** p<0.01, * p<0.05."
+    title = "AVONET Allometry, Beak Mechanics & Habitat Adaptation: Songs-Only vs. Calls-Only",
+    caption = "Source: Atlas of Birdsong + AVONET (Tobias et al. 2022) + CladeTree (McTavish et al. 2025). *** p<0.001, ** p<0.01, * p<0.05."
   )
 
 ggsave("analysis/figures/fig05_ols_vs_pgls_r2_sc.svg", p5_sc, width = 12.2, height = 6.2, device = grDevices::svg)

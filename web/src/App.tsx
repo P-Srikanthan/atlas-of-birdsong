@@ -865,7 +865,8 @@ export default function App() {
           </div>
         </header>
 
-        <div className="search-dock" ref={searchDockRef}>
+        {activeTab !== "report" && (
+          <div className="search-dock" ref={searchDockRef}>
           <div className="search-mode-tabs" role="tablist" aria-label="Search modes">
             <button
               type="button"
@@ -1148,7 +1149,8 @@ export default function App() {
               </div>
             </div>
           )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Viewport- and Drawer-Clamped Hover Tooltip */}
@@ -1216,7 +1218,7 @@ export default function App() {
       )}
 
       {/* Bottom-Left Discovery & Map Controls */}
-      {activeTab !== "about" && (
+      {activeTab !== "about" && activeTab !== "report" && (
         <div className="discovery-bar">
         <div className="vocal-layer-group" role="tablist" aria-label="Vocalization layer">
           <button
@@ -1280,7 +1282,7 @@ export default function App() {
       )}
 
       {/* Arc Legend Pill (Bottom-Right when drawer closed) */}
-      {selectedIdx === null && activeTab !== "about" && (
+      {selectedIdx === null && activeTab !== "about" && activeTab !== "report" && (
         <div className="arc-legend">
           <span className="legend-item">
             <span className="leg-line leg-gold" /> Cross-family lookalike

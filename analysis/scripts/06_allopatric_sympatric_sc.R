@@ -181,11 +181,11 @@ p6_sc <- ggplot(plot_df, aes(x = geo_regime, y = xfam1_sim_layer, fill = geo_reg
     "Allopatric (>3,000 km)"    = "#1b9e77"
   ), guide = "none") +
   labs(
-    title = "Allopatric vs. Sympatric Cross-Family Acoustic Lookalikes: Songs-Only vs. Calls-Only (RQ5)",
+    title = "Allopatric vs. Sympatric Cross-Family Acoustic Lookalikes: Songs-Only vs. Calls-Only",
     subtitle = "Strictly separated 1,536-D Perch 2.0 cosine similarity to nearest cross-family neighbor",
     x = "Geographic Separation Between Cross-Family Top-1 Lookalikes",
     y = "Perch 2.0 1,536-D Cosine Similarity",
-    caption = "Allopatric (>3,000 km) pairs occur on separate continents/realms—ruling out shared local background-chorus bleed."
+    caption = "Allopatric (>3,000 km) pairs occur on separate continents/realms - ruling out shared local background-chorus bleed."
   ) +
   theme_atlas() +
   theme(axis.text.x = element_text(angle = 12, hjust = 1))

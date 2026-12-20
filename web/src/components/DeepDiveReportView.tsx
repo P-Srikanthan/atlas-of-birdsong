@@ -228,7 +228,7 @@ export const DeepDiveReportView: React.FC<Props> = ({ onExploreAtlas }) => {
     const cleaned = stripInlineDois(rawText);
     // Tokenize inline code, italics, bold, URLs, and Author (Year) / Author, Year citations
     const tokenRegex =
-      /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|https?:\/\/[^\s)]+|(?:(?:van|de|di|von|la)\s+)?[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'-]+(?:\s+(?:et al\.|&\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'-]+))?(?:,\s*|\s+\()(?:\d{4})\)?)/g;
+      /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|https?:\/\/[^\s)]+|(?:(?:van|de|di|von|la)\s+)?[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'-]+(?:\s+(?:et al\.|&\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'-]+))?(?:,\s*\d{4}|\s+\(\d{4}\)))/g;
     const out: React.ReactNode[] = [];
     let last = 0;
     let m: RegExpExecArray | null;

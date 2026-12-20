@@ -382,7 +382,7 @@ p_vl_sc <- (p_a | p_b) / p_c +
   plot_layout(heights = c(1.35, 0.85)) +
   plot_annotation(
     title = "Vocal Learning & Phylogenetic Signal: Songs-Only (n=7,449) vs. Calls-Only (n=7,835)",
-    caption = "Source: Atlas of Birdsong v4 + CladeTree (McTavish et al. 2025). Strict Song/Call separation with no combined centroids."
+    caption = "Source: Atlas of Birdsong + CladeTree (McTavish et al. 2025). Strict Song/Call separation with no combined centroids."
   )
 
 ggsave("analysis/figures/fig03_vocal_learning_sc.svg", p_vl_sc, width = 12.2, height = 9.0, device = grDevices::svg)

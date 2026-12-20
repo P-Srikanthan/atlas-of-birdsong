@@ -240,8 +240,8 @@ p4a_k <- sc_phylo_tbl |>
 
 p4_main <- p4a_acc + p4a_k +
   plot_annotation(
-    title = "Songs vs. Calls Evolutionary Asymmetry Across Vocal-Learning Clades (RQ3)",
-    caption = "Source: Atlas of Birdsong v4 paired Song & Call 1,536-D centroids (n=7,178) + CladeTree (McTavish et al. 2025)."
+    title = "Songs vs. Calls Evolutionary Asymmetry Across Vocal-Learning Clades",
+    caption = "Source: Atlas of Birdsong paired Song & Call 1,536-D centroids (n=7,178) + CladeTree (McTavish et al. 2025)."
   )
 
 ggsave("analysis/figures/fig04_songs_vs_calls_phylo.png", p4_main, width = 11.5, height = 5.2, dpi = 300)
@@ -257,10 +257,16 @@ p4_ord <- ggplot(ord_plot) +
                color = "#888888", linewidth = 0.9) +
   geom_point(aes(x = song_fam_p1 / 100, y = order_label, color = "Songs"), size = 3.2) +
   geom_point(aes(x = call_fam_p1 / 100, y = order_label, color = "Calls"), size = 3.2) +
-  scale_x_continuous(labels = percent_format(accuracy = 1)) +
+  geom_point(data = filter(ord_plot, diff_fam_pp == 0),
+             aes(x = song_fam_p1 / 100, y = order_label),
+             shape = 21, fill = "#ff7f00", color = "#1f78b4", stroke = 1.6, size = 3.8) +
+  geom_text(data = filter(ord_plot, diff_fam_pp == 0),
+            aes(x = song_fam_p1 / 100, y = order_label, label = sprintf("Tie (%.1f%%)", song_fam_p1)),
+            hjust = -0.22, size = 2.8, color = "#444444", fontface = "italic") +
+  scale_x_continuous(labels = percent_format(accuracy = 1), expand = expansion(mult = c(0.05, 0.14))) +
   scale_color_manual(values = c("Songs" = "#1f78b4", "Calls" = "#ff7f00")) +
   labs(
-    title = "Songs vs. Calls Same-Family Clustering Across Major Avian Orders (RQ3)",
+    title = "Songs vs. Calls Same-Family Clustering Across Major Avian Orders",
     subtitle = "Ordered by Song minus Call gap (paired species only, Orders with n >= 30)",
     x = "Same-Family Top-1 Accuracy (1,536-D Perch space)",
     y = NULL, color = NULL,

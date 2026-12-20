@@ -162,7 +162,7 @@ p_right <- ggplot(dtw, aes(x = pair_type, y = syntax_gain, fill = pair_type)) +
 
 p6_dtw_sc <- p_left + p_mid + p_right +
   plot_annotation(
-    title = "Mel-Spectrogram DTW Audit: Songs-Only vs. Calls-Only (RQ5)",
+    title = "Mel-Spectrogram DTW Audit: Songs-Only vs. Calls-Only",
     subtitle = "Strictly separated 5-second Xeno-Canto song clips (top) vs. call clips (bottom) | 64-band log-mel (0.5–10 kHz)",
     caption = "Shuffled-frame DTW (3 permutations) controls for frame-order-independent timbre/pitch. All cross-family pairs are 100% solo recordings.",
     theme = theme(

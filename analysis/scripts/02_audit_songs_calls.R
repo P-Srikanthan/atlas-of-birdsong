@@ -321,12 +321,12 @@ p_clip_sc <- ggplot(plot_clip, aes(x = clip_bin, y = acc, color = layer, fill = 
   scale_color_manual(values = SC_COLORS) +
   scale_fill_manual(values = SC_COLORS) +
   labs(
-    title = "Clip Scarcity vs. Sister-Species Divergence: Songs-Only vs. Calls-Only (RQ2)",
+    title = "Clip Scarcity vs. Sister-Species Divergence: Songs-Only vs. Calls-Only",
     subtitle = "Exact 1-3 clips per species in 1,536-D Perch 2.0 space (Songs n=7,449; Calls n=7,835; shaded = 95% CI)",
     x = "Number of Xeno-Canto clips in layer (1-3)",
     y = "Top-1 Nearest-Neighbor Accuracy",
     color = "Layer", fill = "Layer", linetype = "Genus Cohort",
-    caption = "Source: Atlas of Birdsong v4 strictly separated by vocalization type (no combined centroids)."
+    caption = "Source: Atlas of Birdsong, strictly separated by vocalization type (no combined centroids)."
   ) +
   theme_atlas() +
   theme(legend.position = "top")
@@ -388,7 +388,7 @@ p_leak_sc <- ggplot(leak_plot_sc, aes(x = short_label, y = enrichment_ratio, fil
 p_confound_sc <- p_logit_sc + p_leak_sc +
   plot_annotation(
     title = "Perch 2.0 Pretraining & Recording-Site Confound Audit: Songs-Only vs. Calls-Only",
-    caption = "Source: Atlas of Birdsong v4 clip metadata (v4_clips.parquet). Songs n=7,449; Calls n=7,835."
+    caption = "Source: Atlas of Birdsong clip-level metadata (Songs n=7,449; Calls n=7,835)."
   )
 
 ggsave("analysis/figures/fig02_perch_confound_audit_sc.svg", p_confound_sc, width = 11.2, height = 5.0, device = grDevices::svg)
