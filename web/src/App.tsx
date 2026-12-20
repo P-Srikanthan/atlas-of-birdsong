@@ -847,20 +847,20 @@ export default function App() {
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === "report"}
-              className={activeTab === "report" ? "active" : ""}
-              onClick={() => setActiveTab("report")}
-            >
-              <FileText size={12} /> Analysis
-            </button>
-            <button
-              type="button"
-              role="tab"
               aria-selected={activeTab === "about"}
               className={activeTab === "about" ? "active" : ""}
               onClick={() => setActiveTab("about")}
             >
               <BookOpen size={12} /> How It&apos;s Made
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "report"}
+              className={activeTab === "report" ? "active" : ""}
+              onClick={() => setActiveTab("report")}
+            >
+              <FileText size={12} /> Deep Dive
             </button>
           </div>
         </header>

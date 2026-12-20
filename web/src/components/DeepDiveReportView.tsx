@@ -332,7 +332,7 @@ export const DeepDiveReportView: React.FC<Props> = ({ onExploreAtlas }) => {
         {/* Main Editorial Report */}
         <article className="report-sheet">
           <header className="report-hero">
-            <h2>Atlas of Birdsong — Empirical Report</h2>
+            <h2>Atlas of Birdsong</h2>
             <p className="report-lead">
               A strictly separated Songs-only (n = 7,449) and Calls-only (n = 7,835) evolutionary
               and methodological audit across 8,812 bird species in Perch 2.0&apos;s 1,536-D acoustic

@@ -2210,6 +2210,7 @@ button, input, select {
   overflow-y: auto;
   background: var(--paper);
   padding: 136px 24px 80px;
+  font-family: var(--font-sans);
 }
 
 .report-layout {
@@ -2318,9 +2319,9 @@ button, input, select {
 }
 
 .report-hero h2 {
-  font-family: var(--font-serif);
+  font-family: var(--font-heading);
   font-size: 2rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.18;
   margin: 0 0 12px;
   color: var(--ink);
@@ -2347,9 +2348,9 @@ button, input, select {
 }
 
 .report-section h3 {
-  font-family: var(--font-serif);
+  font-family: var(--font-heading);
   font-size: 1.42rem;
-  font-weight: 600;
+  font-weight: 700;
   margin: 0 0 14px;
   color: var(--ink);
   padding-bottom: 6px;
