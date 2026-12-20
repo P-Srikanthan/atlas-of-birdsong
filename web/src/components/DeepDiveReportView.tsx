@@ -181,11 +181,9 @@ function parseMarkdown(md: string): { sections: ReportSection[]; references: Ref
   return { sections, references };
 }
 
-/** Strip inline `; https://doi.org/...` URLs from prose so citations read cleanly */
+/** Strip inline DOI / CRAN URLs from prose & citation cells so citations read cleanly */
 function stripInlineDois(text: string): string {
-  return text
-    .replace(/;\s*https?:\/\/\S+?(?=[;)\],]|$)/g, "")
-    .replace(/,\s*https?:\/\/\S+?(?=[;)\],]|$)/g, "");
+  return text.replace(/[,;]\s*https?:\/\/(?:doi\.org|CRAN\.R-project\.org)\/[^\s;)\],]+/g, "");
 }
 
 function matchReference(label: string, refs: RefEntry[]): RefEntry | null {
@@ -230,7 +228,7 @@ export const DeepDiveReportView: React.FC<Props> = ({ onExploreAtlas }) => {
     const cleaned = stripInlineDois(rawText);
     // Tokenize inline code, italics, bold, URLs, and Author (Year) / Author, Year citations
     const tokenRegex =
-      /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|https?:\/\/[^\s)]+|(?:[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'-]+(?:\s+(?:et al\.|&\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'-]+))?(?:,\s*|\s+\()(?:\d{4})\)?))/g;
+      /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|https?:\/\/[^\s)]+|(?:(?:van|de|di|von|la)\s+)?[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'-]+(?:\s+(?:et al\.|&\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-öø-ÿ'-]+))?(?:,\s*|\s+\()(?:\d{4})\)?)/g;
     const out: React.ReactNode[] = [];
     let last = 0;
     let m: RegExpExecArray | null;

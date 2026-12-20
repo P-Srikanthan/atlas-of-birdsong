@@ -169,6 +169,7 @@ The report also had several shortcomings. Firstly, the data used was limited (1-
 | Dimensionality Reduction | UMAP | 2D interactive atlas projection | McInnes et al. (2018), https://doi.org/10.21105/joss.00861 |
 | Audio Processing | FFmpeg | 5-second 22,050 Hz mono WAV window extraction for DTW | https://ffmpeg.org |
 | Web Stack | React 19, TypeScript, Vite, deck.gl, Vercel | Interactive WebGL atlas, spectrogram player, and hosting | https://deck.gl ; https://vercel.com |
+| AI Assistant | Google Gemini (via Antigravity) | Code generation, statistical scripting, literature verification, and web development assistance | https://deepmind.google/technologies/gemini |
 
 ## 12. References
 
@@ -193,6 +194,7 @@ The report also had several shortcomings. Firstly, the data used was limited (1-
 - McTavish, E. J., et al. (2025). A complete and dynamic tree of birds. *Proceedings of the National Academy of Sciences*, 122(18), e2409658122. https://doi.org/10.1073/pnas.2409658122
 - Mikula, P., et al. (2021). A global analysis of song frequency in passerines provides no support for the acoustic adaptation hypothesis but suggests a role for sexual selection. *Ecology Letters*, 24(3), 477-486. https://doi.org/10.1111/ele.13662
 - Morton, E. S. (1975). Ecological sources of selection on avian sounds. *The American Naturalist*, 109(965), 17-34. https://doi.org/10.1086/282971
+- Oksanen, J., et al. (2024). vegan: Community Ecology Package. *CRAN R Package*. https://CRAN.R-project.org/package=vegan
 - Paradis, E., & Schliep, K. (2019). ape 5.0: an environment for modern phylogenetics and evolutionary analyses in R. *Bioinformatics*, 35(3), 526-528. https://doi.org/10.1093/bioinformatics/bty633
 - Podos, J. (2001). Correlated evolution of morphology and vocal signal structure in Darwin's finches. *Nature*, 409, 185-188. https://doi.org/10.1038/35051570
 - Ryan, M. J., & Brenowitz, E. A. (1985). The role of body size, phylogeny, and ambient noise in the evolution of bird song. *The American Naturalist*, 126(1), 87-100. https://doi.org/10.1086/284398
