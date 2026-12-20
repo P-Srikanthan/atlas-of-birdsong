@@ -19,6 +19,7 @@ import {
   BookOpen,
   FileText,
   Star,
+  HelpCircle,
 } from "lucide-react";
 import { AtlasPayload, AtlasTab, SearchHit, SearchMode, SpeciesRecord, VocalLayer, VocalLayerOverlay } from "./types";
 import { getOrderColor, rgbToCss } from "./colors";
@@ -79,6 +80,7 @@ export default function App() {
   const [xfamOnly, setXfamOnly] = useState<boolean>(false);
   const [showFilters, setShowFilters] = useState<boolean>(false);
   const [showLegend, setShowLegend] = useState<boolean>(false);
+  const [showGuide, setShowGuide] = useState<boolean>(false);
 
   // Search
   const [searchMode, setSearchMode] = useState<SearchMode>("species");
@@ -1113,6 +1115,35 @@ export default function App() {
         </div>
       )}
 
+      {/* Quick "How to Use" Popover */}
+      {showGuide && activeTab !== "about" && activeTab !== "report" && (
+        <div className="guide-popover" role="region" aria-label="How to use the Atlas of Birdsong">
+          <div className="legend-header">
+            <span>How to Use the Atlas</span>
+            <button type="button" onClick={() => setShowGuide(false)} aria-label="Close guide">
+              <X size={13} />
+            </button>
+          </div>
+          <ul className="guide-list">
+            <li>
+              <strong>Explore the map:</strong> Drag to pan across 8,812 species arranged by Perch 2.0 acoustic similarity; scroll or use <code>+ / -</code> to zoom.
+            </li>
+            <li>
+              <strong>Listen &amp; compare:</strong> Click any dot to play its spectrogram and inspect its closest <strong>Audio</strong> lookalikes (same-family &amp; cross-family) or <strong>Visual</strong> (BioCLIP 2) neighbors.
+            </li>
+            <li>
+              <strong>Search by name or sound:</strong> Use <strong>Species</strong> to find a bird or family (shortcut <code>/</code>), or switch to <strong>Sound</strong> to describe a call in plain English (e.g. &ldquo;deep booming hoot&rdquo;).
+            </li>
+            <li>
+              <strong>Switch vocal layers:</strong> Toggle <strong>All</strong>, <strong>Songs</strong>, or <strong>Calls</strong> below to see how songs and calls reshape neighborhoods.
+            </li>
+            <li>
+              <strong>Discover &amp; dive deeper:</strong> Try <strong>Surprise Me</strong> (<code>R</code>) or <strong>Convergent Lookalike</strong>, or switch to <strong>World Map</strong>, <strong>Phylogeny</strong>, and <strong>Deep Dive</strong> above.
+            </li>
+          </ul>
+        </div>
+      )}
+
       {/* Bottom-Left Discovery & Map Controls */}
       {activeTab !== "about" && activeTab !== "report" && (
         <div className="discovery-bar">
@@ -1158,10 +1189,24 @@ export default function App() {
         <button
           type="button"
           className={`disc-btn ${showLegend ? "disc-gold" : ""}`}
-          onClick={() => setShowLegend((v) => !v)}
+          onClick={() => {
+            setShowLegend((v) => !v);
+            setShowGuide(false);
+          }}
           title="Avian Order Color Legend"
         >
           <Layers size={14} /> Orders
+        </button>
+        <button
+          type="button"
+          className={`disc-btn ${showGuide ? "disc-gold" : ""}`}
+          onClick={() => {
+            setShowGuide((v) => !v);
+            setShowLegend(false);
+          }}
+          title="How to use the Atlas"
+        >
+          <HelpCircle size={14} /> How to use
         </button>
         <div className="zoom-group">
           <button type="button" className="disc-icon-btn" onClick={() => stepZoom(0.8)} aria-label="Zoom in" title="Zoom in">

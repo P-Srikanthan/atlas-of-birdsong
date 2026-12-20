@@ -753,6 +753,45 @@ button, input, select {
   gap: 4px;
 }
 
+.guide-popover {
+  position: absolute;
+  bottom: 66px;
+  left: 20px;
+  z-index: 25;
+  width: 372px;
+  max-width: calc(100vw - 32px);
+  border-radius: 4px;
+  background: var(--paper-elevated);
+  border: 1px solid var(--rule-strong);
+  box-shadow: var(--shadow-float);
+  padding: 12px 14px;
+}
+
+.guide-list {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.8rem;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+}
+
+.guide-list strong {
+  color: var(--ink);
+}
+
+.guide-list code {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  background: var(--paper-tint);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 0 4px;
+  color: var(--ink);
+}
+
 .legend-order-btn {
   display: flex;
   align-items: center;
