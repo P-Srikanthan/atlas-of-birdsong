@@ -21,6 +21,7 @@ import {
   GitBranch,
   BookOpen,
   FileText,
+  Github,
 } from "lucide-react";
 import { AtlasPayload, AtlasTab, SearchHit, SearchMode, SpeciesRecord, VocalLayer, VocalLayerOverlay } from "./types";
 import { getOrderColor, rgbToCss } from "./colors";
@@ -815,6 +816,16 @@ export default function App() {
             </span>
             <span>·</span>
             <span>Perch 2.0 ({atlas.meta.audioDim}-D)</span>
+            <span>·</span>
+            <a
+              href="https://github.com/P-Srikanthan/atlas-of-birdsong"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="brand-github-link"
+              title="View source code and analysis scripts on GitHub"
+            >
+              <Github size={12} /> GitHub
+            </a>
           </div>
           <div className="view-switcher" role="tablist" aria-label="Atlas views">
             <button

@@ -210,6 +210,20 @@ button, input, select {
   white-space: nowrap;
 }
 
+.brand-github-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-muted);
+  text-decoration: none;
+  transition: color 120ms ease;
+}
+
+.brand-github-link:hover {
+  color: var(--vermilion);
+  text-decoration: underline;
+}
+
 /* Editorial Underlined View Switcher (no card-in-card box) */
 .view-switcher {
   display: flex;
