@@ -60,7 +60,7 @@ export interface AtlasPayload {
 
 export type AtlasTab = "acoustic" | "world" | "phylogeny" | "report" | "about";
 export type VocalLayer = "all" | "song" | "call";
-export type SearchMode = "species" | "sound" | "photo" | "audio";
+export type SearchMode = "species" | "sound";
 
 export interface VocalLayerEntry {
   x: number;

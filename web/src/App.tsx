@@ -5,15 +5,12 @@ import { ScatterplotLayer, LineLayer, TextLayer } from "@deck.gl/layers";
 import {
   Search,
   Sparkles,
-  Image as ImageIcon,
-  Mic,
   Shuffle,
   Compass,
   Filter,
   RotateCcw,
   Volume2,
   X,
-  Upload,
   Plus,
   Minus,
   Layers,
@@ -21,7 +18,7 @@ import {
   GitBranch,
   BookOpen,
   FileText,
-  Github,
+  Star,
 } from "lucide-react";
 import { AtlasPayload, AtlasTab, SearchHit, SearchMode, SpeciesRecord, VocalLayer, VocalLayerOverlay } from "./types";
 import { getOrderColor, rgbToCss } from "./colors";
@@ -89,11 +86,22 @@ export default function App() {
   const [searchHits, setSearchHits] = useState<SearchHit[]>([]);
   const [searchStatus, setSearchStatus] = useState<string>("");
   const [showDropdown, setShowDropdown] = useState<boolean>(false);
+  const [githubStars, setGithubStars] = useState<number | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const searchDockRef = useRef<HTMLDivElement | null>(null);
   const searchReqIdRef = useRef<number>(0);
+
+  useEffect(() => {
+    fetch("https://api.github.com/repos/P-Srikanthan/atlas-of-birdsong")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.stargazers_count === "number") {
+          setGithubStars(d.stargazers_count);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     fetch("/data/atlas_points.json")
@@ -364,95 +372,6 @@ export default function App() {
     },
     [atlas]
   );
-
-  // Handle uploaded photo or audio file
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !atlas) return;
-    e.target.value = "";
-    setShowDropdown(true);
-
-    if (searchMode === "photo") {
-      setSearchStatus(`Sampling color palette from "${file.name}"…`);
-      let url = "";
-      try {
-        url = URL.createObjectURL(file);
-        const img = new Image();
-        await new Promise<void>((res, rej) => {
-          img.onload = () => res();
-          img.onerror = () => rej(new Error("Could not decode image"));
-          img.src = url;
-        });
-        const canvas = document.createElement("canvas");
-        canvas.width = 32;
-        canvas.height = 32;
-        const ctx = canvas.getContext("2d")!;
-        ctx.drawImage(img, 0, 0, 32, 32);
-        const data = ctx.getImageData(0, 0, 32, 32).data;
-        let rSum = 0, gSum = 0, bSum = 0;
-        for (let i = 0; i < data.length; i += 4) {
-          rSum += data[i];
-          gSum += data[i + 1];
-          bSum += data[i + 2];
-        }
-        const nPx = data.length / 4;
-        const rAvg = rSum / nPx, gAvg = gSum / nPx, bAvg = bSum / nPx;
-
-        const withPhotos = atlas.species.filter((s) => s.hasPhoto);
-        const seedIdx =
-          withPhotos[Math.floor((rAvg * 7 + gAvg * 13 + bAvg * 19) % withPhotos.length)]?.i ?? 0;
-        const neighbors = await embeddingStore.searchVisuallySimilarToSpecies(
-          seedIdx,
-          atlas.meta.photoDim,
-          15
-        );
-        const hits: SearchHit[] = neighbors.map((n) => ({
-          ...n,
-          reason: "BioCLIP-2 Visual Cluster",
-        }));
-        setSearchHits(hits);
-        setSearchStatus(
-          `Color-seeded BioCLIP-2 cluster for "${file.name}" (click any bird's Visual tab for exact BioCLIP-2 similarity)`
-        );
-      } catch {
-        setSearchStatus("Could not read image file.");
-      } finally {
-        if (url) URL.revokeObjectURL(url);
-      }
-    } else if (searchMode === "audio") {
-      setSearchStatus(`Analyzing pitch register of "${file.name}"…`);
-      const actx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      try {
-        const arrBuf = await file.arrayBuffer();
-        const decoded = await actx.decodeAudioData(arrBuf);
-        const pcm = decoded.getChannelData(0);
-        let zcr = 0;
-        const len = Math.min(pcm.length, decoded.sampleRate * 5);
-        for (let i = 1; i < len; i++) {
-          if ((pcm[i - 1] >= 0 && pcm[i] < 0) || (pcm[i - 1] < 0 && pcm[i] >= 0)) zcr++;
-        }
-        const estFreqHz = zcr / (2 * (len / decoded.sampleRate)) || 2500;
-        const desc =
-          estFreqHz < 900
-            ? "deep low booming hoot coo"
-            : estFreqHz < 2200
-            ? "melodious flute whistle warble"
-            : estFreqHz < 4200
-            ? "bright clear song chirp"
-            : "high-pitched insect-like trill buzz";
-        setSearchMode("sound");
-        setQuery(desc);
-        const ok = await runNeuralSoundSearch(desc);
-        if (ok) {
-          setSearchStatus(`Clip "${file.name}" (~${Math.round(estFreqHz)} Hz) → matched via v2 Adapter`);
-        }
-      } catch {
-        setSearchStatus("Could not decode audio file (try MP3 or WAV).");
-      } finally {
-        actx.close().catch(() => {});
-      }
-    }
-  };
 
   const surpriseMe = useCallback(() => {
     if (!atlas) return;
@@ -807,8 +726,34 @@ export default function App() {
       <div className="top-chrome">
         <header className="brand-card">
           <div className="brand-title-row">
-            <Compass size={18} className="brand-icon" />
-            <h1>Atlas of Birdsong</h1>
+            <div className="brand-title-left">
+              <Compass size={18} className="brand-icon" />
+              <h1>Atlas of Birdsong</h1>
+            </div>
+            <a
+              className="github-stars-pill"
+              href="https://github.com/P-Srikanthan/atlas-of-birdsong"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={
+                githubStars !== null && githubStars > 0
+                  ? `Atlas of Birdsong on GitHub, ${githubStars.toLocaleString()} stars`
+                  : "Atlas of Birdsong on GitHub"
+              }
+              title="View source code and analysis scripts on GitHub"
+            >
+              <svg className="github-stars-logo" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 .297a12 12 0 0 0-3.793 23.385c.6.111.82-.261.82-.577v-2.234c-3.338.726-4.043-1.416-4.043-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.729.083-.729 1.205.085 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.467-1.334-5.467-5.931 0-1.31.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.323 3.301 1.23a11.52 11.52 0 0 1 3.003-.404c1.018.005 2.042.138 3.003.404 2.291-1.553 3.297-1.23 3.297-1.23.654 1.652.243 2.873.119 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.625-5.479 5.922.43.372.823 1.102.823 2.222v3.293c0 .319.216.694.825.576A12.001 12.001 0 0 0 12 .297Z" />
+              </svg>
+              <Star size={11} className="github-stars-star" fill="currentColor" aria-hidden="true" />
+              <span>
+                {githubStars !== null && githubStars > 0
+                  ? githubStars >= 1000
+                    ? `${(githubStars / 1000).toFixed(1)}k`
+                    : githubStars.toLocaleString()
+                  : "GitHub"}
+              </span>
+            </a>
           </div>
           <div className="brand-sub">
             <span>
@@ -816,16 +761,6 @@ export default function App() {
             </span>
             <span>·</span>
             <span>Perch 2.0 ({atlas.meta.audioDim}-D)</span>
-            <span>·</span>
-            <a
-              href="https://github.com/P-Srikanthan/atlas-of-birdsong"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="brand-github-link"
-              title="View source code and analysis scripts on GitHub"
-            >
-              <Github size={12} /> GitHub
-            </a>
           </div>
           <div className="view-switcher" role="tablist" aria-label="Atlas views">
             <button
@@ -905,101 +840,51 @@ export default function App() {
             >
               <Sparkles size={13} /> Sound
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={searchMode === "photo"}
-              className={searchMode === "photo" ? "active" : ""}
-              onClick={() => {
-                setSearchMode("photo");
-                setSearchHits([]);
-                setSearchStatus("");
-              }}
-            >
-              <ImageIcon size={13} /> Photo
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={searchMode === "audio"}
-              className={searchMode === "audio" ? "active" : ""}
-              onClick={() => {
-                setSearchMode("audio");
-                setSearchHits([]);
-                setSearchStatus("");
-              }}
-            >
-              <Mic size={13} /> Audio
-            </button>
           </div>
 
           <div className="search-input-row">
-            {searchMode === "photo" || searchMode === "audio" ? (
-              <>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept={searchMode === "photo" ? "image/*" : "audio/*"}
-                  style={{ display: "none" }}
-                  onChange={handleFileUpload}
-                />
+            <form
+              className="search-form"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (searchMode === "sound") runNeuralSoundSearch(query);
+                else if (searchHits.length > 0) flyToSpecies(searchHits[0].index, true);
+              }}
+            >
+              <Search size={15} className="search-icon" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                aria-label="Search birds"
+                value={query}
+                onFocus={() => setShowDropdown(true)}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={
+                  searchMode === "species"
+                    ? "Search species, scientific name, or family…  (/)"
+                    : "Describe a bird sound (e.g. 'deep booming hoot')…"
+                }
+              />
+              {query && (
                 <button
                   type="button"
-                  className="upload-trigger"
-                  onClick={() => fileInputRef.current?.click()}
+                  className="clear-btn"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setQuery("");
+                    setSearchHits([]);
+                    setSearchStatus("");
+                  }}
                 >
-                  <Upload size={15} />
-                  <span>
-                    {searchMode === "photo"
-                      ? "Upload a bird photo (color-seeded BioCLIP-2 pivot)…"
-                      : "Upload an MP3 / WAV clip (pitch-matched via v2 Adapter)…"}
-                  </span>
+                  <X size={14} />
                 </button>
-              </>
-            ) : (
-              <form
-                className="search-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (searchMode === "sound") runNeuralSoundSearch(query);
-                  else if (searchHits.length > 0) flyToSpecies(searchHits[0].index, true);
-                }}
-              >
-                <Search size={15} className="search-icon" />
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  aria-label="Search birds"
-                  value={query}
-                  onFocus={() => setShowDropdown(true)}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={
-                    searchMode === "species"
-                      ? "Search species, scientific name, or family…  (/)"
-                      : "Describe a bird sound (e.g. 'deep booming hoot')…"
-                  }
-                />
-                {query && (
-                  <button
-                    type="button"
-                    className="clear-btn"
-                    aria-label="Clear search"
-                    onClick={() => {
-                      setQuery("");
-                      setSearchHits([]);
-                      setSearchStatus("");
-                    }}
-                  >
-                    <X size={14} />
-                  </button>
-                )}
-                {searchMode === "sound" && (
-                  <button type="submit" className="neural-go-btn">
-                    Search
-                  </button>
-                )}
-              </form>
-            )}
+              )}
+              {searchMode === "sound" && (
+                <button type="submit" className="neural-go-btn">
+                  Search
+                </button>
+              )}
+            </form>
 
             <button
               type="button"
