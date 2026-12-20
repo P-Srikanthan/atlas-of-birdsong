@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { X, Sparkles, Eye, Volume2, ArrowUpRight, ArrowLeft, Globe2, GitBranch } from "lucide-react";
 import { SpeciesRecord } from "../types";
 import { getOrderColor, rgbToCss } from "../colors";
+import { cleanMidWordTruncation, formatLicense, formatRegionLabel, isRawGeoRegion } from "../formatters";
 import { SpectrogramPlayer } from "./SpectrogramPlayer";
 import { embeddingStore } from "../embeddings";
 
@@ -48,6 +49,12 @@ export const SpeciesDrawer: React.FC<Props> = ({
     null
   );
   const [loadingVisual, setLoadingVisual] = useState(false);
+  const [vocExpanded, setVocExpanded] = useState(false);
+
+  // Reset expand state on species change
+  useEffect(() => {
+    setVocExpanded(false);
+  }, [species.i]);
 
   // Reset to acoustic tab if newly selected bird lacks a BioCLIP-2 photo embedding
   useEffect(() => {
@@ -83,6 +90,17 @@ export const SpeciesDrawer: React.FC<Props> = ({
 
   const orderColor = getOrderColor(species.ord);
   const xfamCount = species.nn.filter((n) => n[2] === 1).length;
+  const displayRegions = species.reg.filter((r) => !isRawGeoRegion(r)).slice(0, 6);
+  const cleanedVoc = species.voc ? cleanMidWordTruncation(species.voc) : "";
+  const vocIsLong = cleanedVoc.length > 170;
+  const vocPreview = (() => {
+    if (!vocIsLong || vocExpanded) return cleanedVoc;
+    const cut = cleanedVoc.slice(0, 165);
+    const lastSpace = cut.lastIndexOf(" ");
+    const safe = lastSpace > 90 ? cut.slice(0, lastSpace) : cut;
+    return `${safe.replace(/[,;:\-]+$/, "")}...`;
+  })();
+  const formattedImgLic = formatLicense(species.imgLic);
 
   return (
     <aside className="drawer" aria-label={`Field guide for ${species.name}`}>
@@ -151,7 +169,7 @@ export const SpeciesDrawer: React.FC<Props> = ({
             {species.imgAttr && (
               <div className="photo-credit-bar">
                 <span>{species.imgAttr}</span>
-                {species.imgLic && <span className="spec-lic">{species.imgLic.toUpperCase()}</span>}
+                {formattedImgLic && <span className="spec-lic">{formattedImgLic}</span>}
               </div>
             )}
           </figcaption>
@@ -227,29 +245,41 @@ export const SpeciesDrawer: React.FC<Props> = ({
         )}
 
         {/* Vocalization Notes */}
-        {species.voc && (
+        {cleanedVoc && (
           <section className="drawer-section">
             <div className="section-label">
               <span>Field Vocalization Notes</span>
             </div>
-            <p className="voc-text">{species.voc}</p>
+            <p className="voc-text">{vocPreview}</p>
+            {vocIsLong && (
+              <button
+                type="button"
+                className="voc-expand-btn"
+                onClick={() => setVocExpanded((v) => !v)}
+              >
+                {vocExpanded ? "Show less" : "Show more"}
+              </button>
+            )}
           </section>
         )}
 
         {/* Clickable Regional Checklist Chips */}
-        {species.reg.length > 0 && (
+        {displayRegions.length > 0 && (
           <div className="region-chips">
-            {species.reg.slice(0, 6).map((r) => (
-              <button
-                key={r}
-                type="button"
-                className="region-chip"
-                onClick={() => onFilterRegion(r)}
-                title={`Filter map to checklist ${r.replace(/^ebird:/, "")}`}
-              >
-                {r.replace(/^ebird:/, "")}
-              </button>
-            ))}
+            {displayRegions.map((r) => {
+              const label = formatRegionLabel(r);
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  className="region-chip"
+                  onClick={() => onFilterRegion(r)}
+                  title={`Filter map to checklist ${label}`}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
         )}
 

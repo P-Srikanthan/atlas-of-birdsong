@@ -1,7 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import DeckGL from "@deck.gl/react";
-import { OrthographicView, LinearInterpolator } from "@deck.gl/core";
-import { ScatterplotLayer, LineLayer, TextLayer } from "@deck.gl/layers";
+import { LinearInterpolator } from "@deck.gl/core";
 import {
   Search,
   Sparkles,
@@ -21,9 +19,11 @@ import {
   Star,
   HelpCircle,
 } from "lucide-react";
-import { AtlasPayload, AtlasTab, SearchHit, SearchMode, SpeciesRecord, VocalLayer, VocalLayerOverlay } from "./types";
+import { AtlasPayload, AtlasTab, SearchHit, SearchMode, VocalLayer, VocalLayerOverlay } from "./types";
 import { getOrderColor, rgbToCss } from "./colors";
 import { embeddingStore } from "./embeddings";
+import { formatRegionLabel, isRawGeoRegion } from "./formatters";
+import { AcousticMapView, OrthoViewState } from "./components/AcousticMapView";
 import { SpeciesDrawer } from "./components/SpeciesDrawer";
 import { WorldMapView } from "./components/WorldMapView";
 import { PhylogenyView } from "./components/PhylogenyView";
@@ -38,16 +38,6 @@ const SOUND_PRESETS = [
   "rapid liquid warble",
   "nasal honking call",
 ];
-
-// Hoisted module-level view so DeckGL doesn't reallocate on every render
-const ORTHO_VIEW = new OrthographicView({ id: "ortho" });
-
-interface OrthoViewState {
-  target: [number, number, number];
-  zoom: number;
-  transitionDuration?: number;
-  transitionInterpolator?: any;
-}
 
 const INITIAL_VIEW: OrthoViewState = {
   target: [0, 0, 0],
@@ -93,6 +83,8 @@ export default function App() {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const searchDockRef = useRef<HTMLDivElement | null>(null);
   const searchReqIdRef = useRef<number>(0);
+  const searchModeRef = useRef<SearchMode>(searchMode);
+  searchModeRef.current = searchMode;
 
   useEffect(() => {
     fetch("https://api.github.com/repos/P-Srikanthan/atlas-of-birdsong")
@@ -301,6 +293,8 @@ export default function App() {
 
   // Instant species name & lexical sound search
   useEffect(() => {
+    // Invalidate any in-flight neural sound search whenever query or searchMode changes
+    searchReqIdRef.current += 1;
     if (!atlas) return;
     const q = query.trim().toLowerCase();
     if (!q) {
@@ -367,12 +361,12 @@ export default function App() {
         atlas.meta.textDim,
         24,
         (s) => {
-          if (reqId !== searchReqIdRef.current) return;
+          if (reqId !== searchReqIdRef.current || searchModeRef.current !== "sound") return;
           if (s === "loading") setSearchStatus("Loading BGE-small text encoder (one-time ~33 MB)…");
           if (s === "error") setSearchStatus("Neural model unavailable - showing text matches");
         }
       );
-      if (reqId !== searchReqIdRef.current) return false;
+      if (reqId !== searchReqIdRef.current || searchModeRef.current !== "sound") return false;
       if (res && res.length > 0) {
         setSearchHits(res.map((r) => ({ ...r, reason: "v2 Contrastive Adapter" })));
         setSearchStatus(`Top ${res.length} acoustic matches via v2 Contrastive Adapter`);
@@ -440,256 +434,21 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showDropdown, showFilters, showLegend, selectedIdx, surpriseMe]);
 
-  // Active species for neighbor arcs (selected takes priority over hovered)
-  const activeIdx = selectedIdx ?? hoveredIdx;
-  const activeSpecies = activeAtlas && activeIdx !== null ? activeAtlas.species[activeIdx] : null;
+  const handleAcousticHover = useCallback((idx: number | null, pos: { x: number; y: number }) => {
+    setHoveredIdx(idx);
+    if (idx !== null) setHoverPos(pos);
+  }, []);
 
-  // 0. Soft Archival Topographic Contours around the HDBSCAN acoustic islands
-  const contourLayer = useMemo(() => {
-    if (!activeAtlas) return null;
-    const rings: { x: number; y: number; r: number; ring: number }[] = [];
-    for (const cl of activeAtlas.meta.clusters.slice(0, 24)) {
-      const baseR = cl.r || 8;
-      rings.push({ x: cl.x, y: cl.y, r: baseR * 1.18, ring: 0 });
-      rings.push({ x: cl.x, y: cl.y, r: baseR * 0.72, ring: 1 });
-    }
-    return new ScatterplotLayer({
-      id: "cluster-contours",
-      data: rings,
-      pickable: false,
-      filled: true,
-      stroked: true,
-      radiusUnits: "common",
-      lineWidthUnits: "pixels",
-      getPosition: (d: any) => [d.x, d.y],
-      getRadius: (d: any) => d.r,
-      getFillColor: (d: any) => (d.ring === 0 ? [168, 152, 124, 14] : [184, 58, 36, 7]),
-      getLineColor: (d: any) => (d.ring === 0 ? [24, 23, 21, 20] : [184, 58, 36, 22]),
-      getLineWidth: 1,
-    });
-  }, [activeAtlas]);
+  const handleAcousticSelect = useCallback(
+    (idx: number) => {
+      flyToSpecies(idx, true);
+    },
+    [flyToSpecies]
+  );
 
-  // 1. Static/Filtered Base Scatterplot Layer (NEVER re-evaluates all points on hover or zoom!)
-  const baseScatterLayer = useMemo(() => {
-    if (!activeAtlas) return null;
-    const hasSearch = searchHitSet.size > 0;
-    const dimmedForSelection = selectedIdx !== null;
-    const data = activeLayerEntries
-      ? activeAtlas.species.filter((s) => Boolean(activeLayerEntries[String(s.i)]))
-      : activeAtlas.species;
-
-    return new ScatterplotLayer<SpeciesRecord>({
-      id: "bird-species-base",
-      data,
-      pickable: true,
-      radiusUnits: "pixels",
-      radiusMinPixels: 1.9,
-      radiusMaxPixels: 9.5,
-      stroked: true,
-      getLineWidth: (d) => (searchHitSet.has(d.i) ? 1.8 : 0),
-      lineWidthUnits: "pixels",
-      getLineColor: [251, 249, 244, 245],
-      getPosition: (d) => [d.x, d.y],
-      getRadius: (d) => {
-        if (searchHitSet.has(d.i)) return 6.2;
-        if (hasActiveFilters) return visibleMask.has(d.i) ? 0 : 1.5;
-        return visibleMask.has(d.i) ? 2.9 : 1.4;
-      },
-      getFillColor: (d) => {
-        const [r, g, b] = getOrderColor(d.ord);
-        if (hasSearch) {
-          return searchHitSet.has(d.i) ? [184, 58, 36, 245] : [r, g, b, 24];
-        }
-        if (hasActiveFilters) {
-          return visibleMask.has(d.i) ? [0, 0, 0, 0] : [140, 132, 120, 18];
-        }
-        if (dimmedForSelection) return [r, g, b, 68];
-        return [r, g, b, 210];
-      },
-      updateTriggers: {
-        getRadius: [visibleMask, searchHitSet, hasActiveFilters],
-        getFillColor: [visibleMask, searchHitSet, dimmedForSelection, hasActiveFilters],
-        getLineWidth: [searchHitSet],
-      },
-      onHover: (info) => {
-        if (info.object) {
-          setHoveredIdx(info.object.i);
-          setHoverPos({ x: info.x, y: info.y });
-        } else {
-          setHoveredIdx(null);
-        }
-      },
-      onClick: (info) => {
-        if (info.object) {
-          flyToSpecies(info.object.i, true);
-        }
-      },
-    });
-  }, [activeAtlas, activeLayerEntries, visibleMask, searchHitSet, selectedIdx, hasActiveFilters, flyToSpecies]);
-
-  // 1b. Dedicated Foreground Filtered Layer (renders selected orders/families/regions crisply on top)
-  const filteredScatterLayer = useMemo(() => {
-    if (!activeAtlas || !hasActiveFilters) return null;
-    const filteredData = activeAtlas.species.filter((s) => visibleMask.has(s.i));
-    if (filteredData.length === 0) return null;
-    const hasSearch = searchHitSet.size > 0;
-    const dimmedForSelection = selectedIdx !== null;
-
-    return new ScatterplotLayer<SpeciesRecord>({
-      id: "bird-species-filtered",
-      data: filteredData,
-      pickable: true,
-      radiusUnits: "pixels",
-      radiusMinPixels: 3.5,
-      radiusMaxPixels: 10.5,
-      stroked: true,
-      lineWidthUnits: "pixels",
-      getLineWidth: (d) => (searchHitSet.has(d.i) ? 2.0 : 1.0),
-      getLineColor: [255, 255, 255, 235],
-      getPosition: (d) => [d.x, d.y],
-      getRadius: (d) => (searchHitSet.has(d.i) ? 6.5 : 4.6),
-      getFillColor: (d) => {
-        const [r, g, b] = getOrderColor(d.ord);
-        if (hasSearch) {
-          return searchHitSet.has(d.i) ? [184, 58, 36, 255] : [r, g, b, 85];
-        }
-        if (dimmedForSelection) return [r, g, b, 150];
-        return [r, g, b, 245];
-      },
-      updateTriggers: {
-        getRadius: [searchHitSet],
-        getFillColor: [searchHitSet, dimmedForSelection],
-        getLineWidth: [searchHitSet],
-      },
-      onHover: (info) => {
-        if (info.object) {
-          setHoveredIdx(info.object.i);
-          setHoverPos({ x: info.x, y: info.y });
-        } else {
-          setHoveredIdx(null);
-        }
-      },
-      onClick: (info) => {
-        if (info.object) {
-          flyToSpecies(info.object.i, true);
-        }
-      },
-    });
-  }, [activeAtlas, hasActiveFilters, visibleMask, searchHitSet, selectedIdx, flyToSpecies]);
-
-  // 2. O(1) Highlight Overlay Layer (only ~12 points: selected + hovered + top-10 neighbors)
-  const highlightLayers = useMemo(() => {
-    if (!activeAtlas || !activeSpecies) return [];
-    const species = activeAtlas.species;
-
-    const arcData = activeSpecies.nn
-      .map(([nIdx, sim, isXfam]) => {
-        const target = species[nIdx];
-        if (!target) return null;
-        return {
-          source: [activeSpecies.x, activeSpecies.y] as [number, number],
-          target: [target.x, target.y] as [number, number],
-          sim,
-          isXfam,
-        };
-      })
-      .filter(Boolean);
-
-    const lineLayer = new LineLayer({
-      id: "neighbor-arcs",
-      data: arcData as any[],
-      getSourcePosition: (d: any) => d.source,
-      getTargetPosition: (d: any) => d.target,
-      getColor: (d: any) => (d.isXfam === 1 ? [184, 58, 36, 220] : [37, 78, 112, 155]),
-      getWidth: (d: any) => (d.isXfam === 1 ? 2.2 : 1.3),
-      widthUnits: "pixels",
-      pickable: false,
-    });
-
-    const overlayPts: { sp: SpeciesRecord; kind: "selected" | "hovered" | "xfam" | "neighbor" }[] = [];
-    for (const [nIdx, , isXfam] of activeSpecies.nn) {
-      const nb = species[nIdx];
-      if (nb) overlayPts.push({ sp: nb, kind: isXfam === 1 ? "xfam" : "neighbor" });
-    }
-    if (hoveredIdx !== null && hoveredIdx !== selectedIdx && species[hoveredIdx]) {
-      overlayPts.push({ sp: species[hoveredIdx], kind: "hovered" });
-    }
-    if (selectedIdx !== null && species[selectedIdx]) {
-      overlayPts.push({ sp: species[selectedIdx], kind: "selected" });
-    }
-
-    const overlayScatter = new ScatterplotLayer({
-      id: "bird-species-highlight",
-      data: overlayPts,
-      pickable: false,
-      radiusUnits: "pixels",
-      stroked: true,
-      lineWidthUnits: "pixels",
-      getPosition: (d: any) => [d.sp.x, d.sp.y],
-      getRadius: (d: any) =>
-        d.kind === "selected" ? 8.5 : d.kind === "hovered" ? 7 : d.kind === "xfam" ? 5.8 : 4.8,
-      getFillColor: (d: any) =>
-        d.kind === "selected"
-          ? [184, 58, 36, 255]
-          : d.kind === "xfam"
-          ? [217, 119, 6, 240]
-          : d.kind === "neighbor"
-          ? [37, 78, 112, 235]
-          : [24, 23, 21, 235],
-      getLineWidth: (d: any) => (d.kind === "selected" ? 2.5 : 1.5),
-      getLineColor: [251, 249, 244, 250],
-    });
-
-    return [lineLayer, overlayScatter];
-  }, [activeAtlas, activeSpecies, selectedIdx, hoveredIdx]);
-
-  // 3. Spatially De-collided Cartographic Cluster Labels (zero overlapping text)
-  const clusterTextLayer = useMemo(() => {
-    if (!activeAtlas) return null;
-    const labelAlpha = Math.max(0, Math.min(240, Math.round((4.5 - viewState.zoom) * 110)));
-    const scale = Math.pow(2, viewState.zoom);
-    // Generous pixel box separation converted back to world units so labels never collide
-    const minWorldX = 195 / scale;
-    const minWorldY = 36 / scale;
-    const sorted = [...activeAtlas.meta.clusters].sort((a, b) => b.count - a.count);
-    const seenLabels = new Set<string>();
-    const placed: typeof sorted = [];
-    for (const cl of sorted) {
-      if (placed.length >= 14) break;
-      const key = cl.label.trim().toLowerCase();
-      if (seenLabels.has(key)) continue;
-      const collides = placed.some(
-        (p) => Math.abs(p.x - cl.x) < minWorldX && Math.abs(p.y - cl.y) < minWorldY
-      );
-      if (collides) continue;
-      seenLabels.add(key);
-      placed.push(cl);
-    }
-
-    return new TextLayer({
-      id: "cluster-labels",
-      data: placed,
-      visible: labelAlpha > 12 && !hasActiveFilters,
-      getPosition: (d: any) => [d.x, d.y],
-      getText: (d: any) => d.label,
-      getSize: (d: any) => Math.max(12, Math.min(15, 10 + Math.log2(d.count + 1) * 0.65)),
-      sizeUnits: "pixels",
-      getColor: [20, 23, 26, labelAlpha],
-      fontFamily: "Helvetica Neue, Helvetica, Arial, sans-serif",
-      fontWeight: 600,
-      fontSettings: { sdf: true },
-      outlineWidth: 4,
-      outlineColor: [247, 248, 249, Math.min(255, labelAlpha + 15)],
-      background: true,
-      getBackgroundColor: [247, 248, 249, Math.round(labelAlpha * 0.78)],
-      backgroundPadding: [5, 2, 5, 2],
-      pickable: false,
-    });
-  }, [activeAtlas, viewState.zoom, hasActiveFilters]);
-
-  const layers = useMemo(
-    () => [contourLayer, baseScatterLayer, filteredScatterLayer, ...highlightLayers, clusterTextLayer].filter(Boolean),
-    [contourLayer, baseScatterLayer, filteredScatterLayer, highlightLayers, clusterTextLayer]
+  const visibleRegions = useMemo(
+    () => (atlas ? atlas.meta.regions.filter((r) => !isRawGeoRegion(r)) : []),
+    [atlas]
   );
 
   if (loadErr) {
@@ -722,70 +481,10 @@ export default function App() {
 
   const hoveredSpecies = hoveredIdx !== null ? atlas.species[hoveredIdx] : null;
   const drawerRightBound = selectedIdx !== null ? window.innerWidth - 404 : window.innerWidth - 16;
+  const isDocMode = activeTab === "report" || activeTab === "about";
 
   return (
-    <div className={`atlas-root ${selectedIdx !== null ? "drawer-open" : ""}`}>
-      {/* Active View Canvas: Acoustic Map | World Geography | Phylogeny */}
-      {activeTab === "acoustic" && (
-        <DeckGL
-          key="acoustic-deck"
-          views={ORTHO_VIEW}
-          viewState={viewState as any}
-          onViewStateChange={({ viewState: vs }: any) =>
-            setViewState({ ...vs, zoom: Math.max(-0.5, Math.min(8, vs.zoom)) })
-          }
-          controller={{ dragRotate: false, touchRotate: false }}
-          layers={layers}
-          getCursor={({ isHovering }) => (isHovering ? "pointer" : "grab")}
-        />
-      )}
-
-      {activeTab === "world" && (
-        <WorldMapView
-          species={atlas.species}
-          visibleMask={visibleMask}
-          searchHitSet={searchHitSet}
-          selectedIdx={selectedIdx}
-          hoveredIdx={hoveredIdx}
-          onHover={(idx, pos) => {
-            setHoveredIdx(idx);
-            if (idx !== null) setHoverPos(pos);
-          }}
-          onSelectSpecies={(idx, ap) => flyToSpecies(idx, ap ?? true)}
-        />
-      )}
-
-      {activeTab === "phylogeny" && (
-        <PhylogenyView
-          species={atlas.species}
-          selectedIdx={selectedIdx}
-          onSelectSpecies={(idx, ap) => flyToSpecies(idx, ap ?? true)}
-          onJumpToOrderOnMap={(ord, tab) => {
-            setOrderFilters([ord]);
-            setFamilyFilter("ALL");
-            setActiveTab(tab);
-          }}
-          onJumpToFamilyOnMap={(ord, fam, tab) => {
-            setOrderFilters([ord]);
-            setFamilyFilter(fam);
-            setActiveTab(tab);
-          }}
-        />
-      )}
-
-      {activeTab === "report" && (
-        <DeepDiveReportView
-          onExploreAtlas={() => setActiveTab("acoustic")}
-        />
-      )}
-
-      {activeTab === "about" && (
-        <MethodologyView
-          meta={atlas.meta}
-          onExploreAtlas={() => setActiveTab("acoustic")}
-        />
-      )}
-
+    <div className={`atlas-root ${selectedIdx !== null ? "drawer-open" : ""} ${isDocMode ? "doc-mode" : ""}`}>
       {/* Non-overlapping Responsive Top Chrome Bar */}
       <div className="top-chrome">
         <header className="brand-card">
@@ -875,7 +574,7 @@ export default function App() {
           </div>
         </header>
 
-        {activeTab !== "report" && (
+        {activeTab !== "report" && activeTab !== "about" && (
           <div className="search-dock" ref={searchDockRef}>
           <div className="search-mode-tabs" role="tablist" aria-label="Search modes">
             <button
@@ -884,6 +583,7 @@ export default function App() {
               aria-selected={searchMode === "species"}
               className={searchMode === "species" ? "active" : ""}
               onClick={() => {
+                searchReqIdRef.current += 1;
                 setSearchMode("species");
                 setSearchHits([]);
                 setSearchStatus("");
@@ -897,6 +597,7 @@ export default function App() {
               aria-selected={searchMode === "sound"}
               className={searchMode === "sound" ? "active" : ""}
               onClick={() => {
+                searchReqIdRef.current += 1;
                 setSearchMode("sound");
                 setSearchHits([]);
                 setSearchStatus("");
@@ -926,7 +627,7 @@ export default function App() {
                 placeholder={
                   searchMode === "species"
                     ? "Search species, scientific name, or family…  (/)"
-                    : "Describe a bird sound (e.g. 'deep booming hoot')…"
+                    : "Describe a sound in plain English (e.g. 'deep booming hoot')…"
                 }
               />
               {query && (
@@ -935,6 +636,7 @@ export default function App() {
                   className="clear-btn"
                   aria-label="Clear search"
                   onClick={() => {
+                    searchReqIdRef.current += 1;
                     setQuery("");
                     setSearchHits([]);
                     setSearchStatus("");
@@ -961,23 +663,28 @@ export default function App() {
             </button>
           </div>
 
-          {/* Preset Sound Chips */}
+          {/* Sound Search Expectation Hint & Preset Sound Chips */}
           {searchMode === "sound" && !query && (
-            <div className="preset-chips">
-              {SOUND_PRESETS.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  className="preset-chip"
-                  onClick={() => {
-                    setQuery(p);
-                    runNeuralSoundSearch(p);
-                  }}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
+            <>
+              <div className="sound-search-hint">
+                Describe a sound in plain English (text-to-sound AI search)
+              </div>
+              <div className="preset-chips">
+                {SOUND_PRESETS.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    className="preset-chip"
+                    onClick={() => {
+                      setQuery(p);
+                      runNeuralSoundSearch(p);
+                    }}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </>
           )}
 
           {/* Active Filter Pills */}
@@ -1009,7 +716,7 @@ export default function App() {
               )}
               {regionFilter !== "ALL" && (
                 <button type="button" className="af-pill" onClick={() => setRegionFilter("ALL")}>
-                  {regionFilter.replace(/^ebird:/, "")} <X size={11} />
+                  {formatRegionLabel(regionFilter)} <X size={11} />
                 </button>
               )}
               {xfamOnly && (
@@ -1067,10 +774,10 @@ export default function App() {
                 value={regionFilter}
                 onChange={(e) => setRegionFilter(e.target.value)}
               >
-                <option value="ALL">All Regions ({atlas.meta.regions.length})</option>
-                {atlas.meta.regions.map((r) => (
+                <option value="ALL">All Regions ({visibleRegions.length})</option>
+                {visibleRegions.map((r) => (
                   <option key={r} value={r}>
-                    {r.replace(/^ebird:/, "")}
+                    {formatRegionLabel(r)}
                   </option>
                 ))}
               </select>
@@ -1136,6 +843,69 @@ export default function App() {
           </div>
         )}
       </div>
+
+      {/* Active View Canvas: Acoustic Map | World Geography | Phylogeny | Report | About */}
+      {activeTab === "acoustic" && activeAtlas && (
+        <AcousticMapView
+          activeAtlas={activeAtlas}
+          activeLayerEntries={activeLayerEntries}
+          viewState={viewState}
+          onViewStateChange={setViewState}
+          visibleMask={visibleMask}
+          searchHitSet={searchHitSet}
+          hasActiveFilters={hasActiveFilters}
+          selectedIdx={selectedIdx}
+          hoveredIdx={hoveredIdx}
+          onHover={handleAcousticHover}
+          onSelectSpecies={handleAcousticSelect}
+        />
+      )}
+
+      {activeTab === "world" && (
+        <WorldMapView
+          species={atlas.species}
+          visibleMask={visibleMask}
+          searchHitSet={searchHitSet}
+          selectedIdx={selectedIdx}
+          hoveredIdx={hoveredIdx}
+          onHover={(idx, pos) => {
+            setHoveredIdx(idx);
+            if (idx !== null) setHoverPos(pos);
+          }}
+          onSelectSpecies={(idx, ap) => flyToSpecies(idx, ap ?? true)}
+        />
+      )}
+
+      {activeTab === "phylogeny" && (
+        <PhylogenyView
+          species={atlas.species}
+          selectedIdx={selectedIdx}
+          onSelectSpecies={(idx, ap) => flyToSpecies(idx, ap ?? true)}
+          onJumpToOrderOnMap={(ord, tab) => {
+            setOrderFilters([ord]);
+            setFamilyFilter("ALL");
+            setActiveTab(tab);
+          }}
+          onJumpToFamilyOnMap={(ord, fam, tab) => {
+            setOrderFilters([ord]);
+            setFamilyFilter(fam);
+            setActiveTab(tab);
+          }}
+        />
+      )}
+
+      {activeTab === "report" && (
+        <DeepDiveReportView
+          onExploreAtlas={() => setActiveTab("acoustic")}
+        />
+      )}
+
+      {activeTab === "about" && (
+        <MethodologyView
+          meta={atlas.meta}
+          onExploreAtlas={() => setActiveTab("acoustic")}
+        />
+      )}
 
       {/* Viewport- and Drawer-Clamped Hover Tooltip */}
       {hoveredSpecies && hoveredIdx !== selectedIdx && (

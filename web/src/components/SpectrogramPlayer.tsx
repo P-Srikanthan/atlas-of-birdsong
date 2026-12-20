@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play, Volume2, RotateCcw, Crosshair } from "lucide-react";
+import { formatLicense } from "../formatters";
 
 interface Props {
   url: string;
@@ -28,6 +29,7 @@ export const SpectrogramPlayer: React.FC<Props> = ({
   const pendingSeekRef = useRef<number | null>(null);
 
   const [playing, setPlaying] = useState(false);
+  const [hasPlayed, setHasPlayed] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -37,8 +39,24 @@ export const SpectrogramPlayer: React.FC<Props> = ({
     if (!canvas) return;
     const g = canvas.getContext("2d");
     if (!g) return;
+    const w = canvas.width;
+    const h = canvas.height;
     g.fillStyle = "#151412";
-    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.fillRect(0, 0, w, h);
+
+    // Subtle horizontal frequency reference gridlines so idle canvas looks intentional
+    g.save();
+    g.strokeStyle = "rgba(245, 241, 232, 0.08)";
+    g.lineWidth = 1;
+    g.setLineDash([4, 4]);
+    for (const frac of [0.25, 0.5, 0.75]) {
+      const y = Math.round(h * frac) + 0.5;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.lineTo(w, y);
+      g.stroke();
+    }
+    g.restore();
   }, []);
 
   // HiDPI canvas setup + clean AudioContext teardown on unmount
@@ -95,6 +113,7 @@ export const SpectrogramPlayer: React.FC<Props> = ({
   // Reset UI & queue Perch 5s seek when URL changes
   useEffect(() => {
     setPlaying(false);
+    setHasPlayed(false);
     setCurrentTime(0);
     setDuration(0);
     setError(null);
@@ -255,7 +274,10 @@ export const SpectrogramPlayer: React.FC<Props> = ({
             });
           }
         }}
-        onPlaying={() => setPlaying(true)}
+        onPlaying={() => {
+          setPlaying(true);
+          setHasPlayed(true);
+        }}
         onPause={() => setPlaying(false)}
         onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
         onEnded={() => setPlaying(false)}
@@ -272,6 +294,23 @@ export const SpectrogramPlayer: React.FC<Props> = ({
           <span>6 kHz</span>
           <span>0 kHz</span>
         </div>
+        {!playing && !hasPlayed && !error && (
+          <button
+            type="button"
+            className="spec-idle-overlay"
+            onClick={togglePlay}
+            aria-label="Play recording to view live spectrogram"
+          >
+            <span className="spec-idle-bars" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <span />
+              <span />
+            </span>
+            <span>Play for live spectrogram</span>
+          </button>
+        )}
         {startSec > 0 && (
           <button
             type="button"
@@ -329,7 +368,7 @@ export const SpectrogramPlayer: React.FC<Props> = ({
         </div>
 
         <span className="spec-time">
-          {fmt(currentTime)} / {fmt(duration)}
+          {fmt(currentTime)} / {duration > 0 ? fmt(duration) : "--:--"}
         </span>
       </div>
 
@@ -338,7 +377,7 @@ export const SpectrogramPlayer: React.FC<Props> = ({
         <div className="spec-attr">
           <Volume2 size={11} />
           <span className="spec-attr-text">{attribution || "Xeno-Canto"}</span>
-          {license && <span className="spec-lic">{license.toUpperCase()}</span>}
+          {license && <span className="spec-lic">{formatLicense(license)}</span>}
         </div>
       )}
     </div>

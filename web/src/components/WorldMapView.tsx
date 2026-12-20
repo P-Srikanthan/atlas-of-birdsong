@@ -7,8 +7,6 @@ import { Globe2 } from "lucide-react";
 import { SpeciesRecord } from "../types";
 import { getOrderColor } from "../colors";
 
-const WORLD_VIEW = new MapView({ id: "world-map", repeat: true });
-
 const REGION_PRESETS = [
   { label: "Global", lon: 15, lat: 16, zoom: 1.5 },
   { label: "Americas", lon: -78, lat: 12, zoom: 2.3 },
@@ -52,6 +50,7 @@ export const WorldMapView: React.FC<Props> = ({
   onHover,
   onSelectSpecies,
 }) => {
+  const worldView = useMemo(() => new MapView({ id: "world-map", repeat: true }), []);
   const [viewState, setViewState] = useState<any>({
     longitude: 15,
     latitude: 16,
@@ -252,8 +251,7 @@ export const WorldMapView: React.FC<Props> = ({
   return (
     <div className="world-map-wrap">
       <DeckGL
-        key="world-deck"
-        views={WORLD_VIEW}
+        views={worldView}
         viewState={viewState}
         onViewStateChange={({ viewState: vs }: any) => setViewState(vs)}
         controller={true}
