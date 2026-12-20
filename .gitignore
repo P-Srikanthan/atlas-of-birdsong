@@ -11,6 +11,7 @@ __pycache__/
 venv/
 node_modules/
 web/dist/
+*.tsbuildinfo
 /data/
 analysis/cache/
 analysis/.r-lib/

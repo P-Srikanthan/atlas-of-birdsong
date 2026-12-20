@@ -1,7 +1,0 @@
-subset,n_species,same_genus_p1,non_genus_gap,same_family_p1
-"All Atlas species (n=8,812)",8812,43.47,56.53,60.86
-Singleton-in-Atlas genera (genus_size_atlas = 1; impossible),859,0,100,32.83
-Multi-species genera in Atlas (genus_size_atlas >= 2),7953,48.17,51.83,63.89
-100%-complete multi-species genera (Clements 2025),3127,42.56,57.44,61.3
-100%-complete genera with >= 5 Xeno-Canto clips,1827,44.55,55.45,64.15
-100%-complete genera with >= 5 clips & 100% solo,1630,45.34,54.66,65.09

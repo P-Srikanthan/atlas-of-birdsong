@@ -1,4 +1,0 @@
-layer,n_species,trustworthiness_k10,continuity_k10,knn_recall_k10,same_genus_p1,same_family_p1,same_order_p1,n_clustered,pct_clustered,n_clusters,ami_order_non_noise,ami_family_non_noise,ami_genus_non_noise,ami_order_all,ami_family_all,ami_genus_all,silhouette_2d_non_noise
-All,8812,0.90719,0.9526,0.16005,0.43475,0.6086,0.83159,3962,44.96,31,0.2522,0.3754,0.1989,0.1744,0.1625,0.0817,0.4839
-Songs,7449,0.87015,0.94888,0.14155,0.34367,0.50906,0.79084,3115,41.82,25,0.1843,0.2896,0.1522,0.1247,0.1155,0.0586,NA
-Calls,7835,0.86861,0.93935,0.13173,0.28551,0.46024,0.77013,3357,42.85,30,0.2259,0.3003,0.1498,0.1523,0.1192,0.055,NA

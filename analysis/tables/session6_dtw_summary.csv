@@ -1,5 +1,0 @@
-pair_type,n_pairs,median_perch_cos,median_timbre_dist,median_centroid_diff_hz,median_dtw_ordered,median_dtw_shuffled,median_syntax_gain,pct_positive_syntax_gain
-Sister-Species (Same-Genus),96,0.7351,0.3216,458.8,0.3233,0.3446,0.00399,69.8
-Sympatric Cross-Family,49,0.6836,0.3307,472.5,0.3404,0.3515,6.5e-4,53.1
-Allopatric Cross-Family,50,0.6793,0.3898,336.5,0.3529,0.3572,0.00259,62
-Random Unrelated Pairs (Null),100,NA,0.9406,2397.5,0.4237,0.4236,3e-5,50
