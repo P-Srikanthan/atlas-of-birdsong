@@ -332,7 +332,6 @@ export const DeepDiveReportView: React.FC<Props> = ({ onExploreAtlas }) => {
         {/* Main Editorial Report */}
         <article className="report-sheet">
           <header className="report-hero">
-            <div className="report-kicker">Deep-Dive Bioacoustic Analysis</div>
             <h2>Atlas of Birdsong — Empirical Report</h2>
             <p className="report-lead">
               A strictly separated Songs-only (n = 7,449) and Calls-only (n = 7,835) evolutionary

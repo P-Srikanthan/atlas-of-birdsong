@@ -1,5 +1,15 @@
 import React, { useMemo, useState } from "react";
-import { GitBranch, Sparkles, Compass, Globe2, Volume2 } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  Compass,
+  GitBranch,
+  Globe2,
+  Search,
+  Sparkles,
+  Volume2,
+  X,
+} from "lucide-react";
 import { SpeciesRecord } from "../types";
 import { getOrderColor, rgbToCss } from "../colors";
 
@@ -11,6 +21,20 @@ interface Props {
   onJumpToFamilyOnMap: (order: string, family: string, tab: "acoustic" | "world") => void;
 }
 
+interface FamilyNode {
+  fam: string;
+  famSci: string;
+  species: SpeciesRecord[];
+  avgXfam: number;
+}
+
+interface OrderNode {
+  order: string;
+  count: number;
+  avgXfam: number;
+  families: FamilyNode[];
+}
+
 export const PhylogenyView: React.FC<Props> = ({
   species,
   selectedIdx,
@@ -18,23 +42,14 @@ export const PhylogenyView: React.FC<Props> = ({
   onJumpToOrderOnMap,
   onJumpToFamilyOnMap,
 }) => {
-  // Build Order -> Family -> Species tree with acoustic convergence metrics
-  const tree = useMemo(() => {
+  const tree = useMemo<OrderNode[]>(() => {
     const orderMap = new Map<
       string,
       {
         order: string;
         count: number;
         avgXfam: number;
-        families: Map<
-          string,
-          {
-            fam: string;
-            famSci: string;
-            species: SpeciesRecord[];
-            avgXfam: number;
-          }
-        >;
+        families: Map<string, FamilyNode>;
       }
     >();
 
@@ -56,13 +71,13 @@ export const PhylogenyView: React.FC<Props> = ({
       f.avgXfam += sp.xfamMax;
     }
 
-    const orders = Array.from(orderMap.values())
+    return Array.from(orderMap.values())
       .map((o) => {
         const fams = Array.from(o.families.values())
           .map((f) => ({
             ...f,
             avgXfam: f.avgXfam / Math.max(1, f.species.length),
-            species: [...f.species].sort((a, b) => b.xfamMax - a.xfamMax),
+            species: [...f.species].sort((a, b) => a.name.localeCompare(b.name)),
           }))
           .sort((a, b) => b.species.length - a.species.length);
         return {
@@ -73,179 +88,291 @@ export const PhylogenyView: React.FC<Props> = ({
         };
       })
       .sort((a, b) => b.count - a.count);
-
-    return orders;
   }, [species]);
 
-  const [activeOrder, setActiveOrder] = useState<string>(tree[0]?.order || "Passeriformes");
-  const currentOrderObj = useMemo(
-    () => tree.find((o) => o.order === activeOrder) || tree[0],
-    [tree, activeOrder]
+  const totalFamilies = useMemo(
+    () => tree.reduce((acc, o) => acc + o.families.length, 0),
+    [tree]
   );
 
-  const [activeFamily, setActiveFamily] = useState<string>(
-    currentOrderObj?.families[0]?.fam || ""
+  const [filter, setFilter] = useState<string>("");
+  const [expandedOrders, setExpandedOrders] = useState<Set<string>>(
+    () => new Set(tree[0] ? [tree[0].order] : [])
   );
-  const currentFamilyObj = useMemo(
-    () =>
-      currentOrderObj?.families.find((f) => f.fam === activeFamily) ||
-      currentOrderObj?.families[0],
-    [currentOrderObj, activeFamily]
+  const [expandedFamilies, setExpandedFamilies] = useState<Set<string>>(
+    () => new Set(tree[0]?.families[0] ? [`${tree[0].order}::${tree[0].families[0].fam}`] : [])
   );
+  const [showAllFamilySpecies, setShowAllFamilySpecies] = useState<Set<string>>(() => new Set());
+
+  const q = filter.trim().toLowerCase();
+
+  const filteredTree = useMemo(() => {
+    if (!q) return tree;
+    const out: OrderNode[] = [];
+    for (const o of tree) {
+      const orderMatches = o.order.toLowerCase().includes(q);
+      if (orderMatches) {
+        out.push(o);
+        continue;
+      }
+      const matchedFams: FamilyNode[] = [];
+      for (const f of o.families) {
+        const famMatches =
+          f.fam.toLowerCase().includes(q) || f.famSci.toLowerCase().includes(q);
+        if (famMatches) {
+          matchedFams.push(f);
+        } else {
+          const matchedSp = f.species.filter(
+            (s) => s.name.toLowerCase().includes(q) || s.sci.toLowerCase().includes(q)
+          );
+          if (matchedSp.length > 0) {
+            matchedFams.push({ ...f, species: matchedSp });
+          }
+        }
+      }
+      if (matchedFams.length > 0) {
+        out.push({
+          ...o,
+          families: matchedFams,
+          count: matchedFams.reduce((acc, f) => acc + f.species.length, 0),
+        });
+      }
+    }
+    return out;
+  }, [tree, q]);
+
+  const toggleOrder = (order: string) => {
+    setExpandedOrders((prev) => {
+      const next = new Set(prev);
+      if (next.has(order)) next.delete(order);
+      else next.add(order);
+      return next;
+    });
+  };
+
+  const toggleFamily = (key: string) => {
+    setExpandedFamilies((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const collapseAll = () => {
+    setExpandedOrders(new Set());
+    setExpandedFamilies(new Set());
+  };
+
+  const expandTopOrders = () => {
+    setExpandedOrders(new Set(tree.slice(0, 5).map((o) => o.order)));
+  };
 
   return (
-    <div className="phylo-root">
-      <div className="phylo-columns">
-        {/* Column 1: Avian Orders */}
-        <section className="phylo-col">
-          <div className="phylo-col-header">
-            <GitBranch size={14} className="brand-icon" />
-            <span>Avian Orders ({tree.length})</span>
+    <div className="ptree-root">
+      <div className="ptree-sheet">
+        <header className="ptree-header">
+          <div>
+            <h2>Avian Phylogenetic Tree</h2>
+            <p className="ptree-sub">
+              {tree.length} orders · {totalFamilies} families · {species.length.toLocaleString()} species.
+              Expand any branch to inspect families and listen to species recordings.
+            </p>
           </div>
-          <div className="phylo-list">
-            {tree.map((o) => {
-              const rgb = getOrderColor(o.order);
-              const isAct = currentOrderObj?.order === o.order;
-              return (
+          <div className="ptree-controls">
+            <div className="ptree-search">
+              <Search size={14} />
+              <input
+                type="text"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder="Filter order, family, or species..."
+                aria-label="Filter phylogenetic tree"
+              />
+              {filter && (
                 <button
-                  key={o.order}
                   type="button"
-                  className={`phylo-row ${isAct ? "active" : ""}`}
-                  onClick={() => {
-                    setActiveOrder(o.order);
-                    setActiveFamily(o.families[0]?.fam || "");
-                  }}
+                  className="ptree-clear-btn"
+                  onClick={() => setFilter("")}
+                  aria-label="Clear filter"
                 >
-                  <span className="phylo-bar" style={{ background: rgbToCss(rgb) }} />
-                  <div className="phylo-row-main">
-                    <span className="phylo-name">{o.order}</span>
-                    <span className="phylo-sub">
-                      {o.families.length} {o.families.length === 1 ? "family" : "families"}
-                    </span>
-                  </div>
-                  <span className="phylo-count">{o.count.toLocaleString()}</span>
+                  <X size={13} />
                 </button>
-              );
-            })}
+              )}
+            </div>
+            <button type="button" className="ptree-ctrl-btn" onClick={expandTopOrders}>
+              Expand Top 5
+            </button>
+            <button type="button" className="ptree-ctrl-btn" onClick={collapseAll}>
+              Collapse All
+            </button>
           </div>
-        </section>
+        </header>
 
-        {/* Column 2: Families in Selected Order */}
-        <section className="phylo-col">
-          <div className="phylo-col-header">
-            <span>
-              {currentOrderObj?.order} Families ({currentOrderObj?.families.length || 0})
-            </span>
-            {currentOrderObj && (
-              <div className="phylo-jump-btns">
-                <button
-                  type="button"
-                  className="phylo-mini-btn"
-                  onClick={() => onJumpToOrderOnMap(currentOrderObj.order, "acoustic")}
-                  title="Highlight this Order on Acoustic Map"
-                >
-                  <Compass size={12} /> Acoustic
-                </button>
-                <button
-                  type="button"
-                  className="phylo-mini-btn"
-                  onClick={() => onJumpToOrderOnMap(currentOrderObj.order, "world")}
-                  title="Show this Order on World Map"
-                >
-                  <Globe2 size={12} /> World
-                </button>
-              </div>
-            )}
+        <div className="ptree-trunk">
+          <div className="ptree-root-node">
+            <GitBranch size={15} className="brand-icon" />
+            <span className="ptree-root-label">Aves</span>
+            <span className="ptree-count-pill">{species.length.toLocaleString()} species</span>
           </div>
-          <div className="phylo-list">
-            {currentOrderObj?.families.map((f) => {
-              const isAct = currentFamilyObj?.fam === f.fam;
-              return (
-                <button
-                  key={f.fam}
-                  type="button"
-                  className={`phylo-row ${isAct ? "active" : ""}`}
-                  onClick={() => setActiveFamily(f.fam)}
-                >
-                  <div className="phylo-row-main">
-                    <span className="phylo-name">{f.fam}</span>
-                    <span className="phylo-sub">
-                      <em>{f.famSci}</em> · avg X-fam {(f.avgXfam * 100).toFixed(0)}%
-                    </span>
-                  </div>
-                  <span className="phylo-count">{f.species.length}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
 
-        {/* Column 3: Species in Selected Family (sorted by acoustic convergence!) */}
-        <section className="phylo-col phylo-col-wide">
-          <div className="phylo-col-header">
-            <span>
-              {currentFamilyObj?.fam} ({currentFamilyObj?.species.length || 0} species)
-            </span>
-            {currentOrderObj && currentFamilyObj && (
-              <div className="phylo-jump-btns">
-                <button
-                  type="button"
-                  className="phylo-mini-btn"
-                  onClick={() =>
-                    onJumpToFamilyOnMap(currentOrderObj.order, currentFamilyObj.fam, "acoustic")
-                  }
-                >
-                  <Compass size={12} /> View on Acoustic Map
-                </button>
-                <button
-                  type="button"
-                  className="phylo-mini-btn"
-                  onClick={() =>
-                    onJumpToFamilyOnMap(currentOrderObj.order, currentFamilyObj.fam, "world")
-                  }
-                >
-                  <Globe2 size={12} /> View on World Map
-                </button>
-              </div>
-            )}
-          </div>
-          <div className="phylo-species-grid">
-            {currentFamilyObj?.species.map((sp) => {
-              const topXf = sp.xfam[0] ? species[sp.xfam[0][0]] : null;
-              const isSel = selectedIdx === sp.i;
-              return (
-                <button
-                  key={sp.i}
-                  type="button"
-                  className={`phylo-sp-card ${isSel ? "selected" : ""}`}
-                  onClick={() => onSelectSpecies(sp.i, true)}
-                >
-                  {sp.img ? (
-                    <img src={sp.img} alt={sp.name} className="phylo-sp-img" loading="lazy" />
-                  ) : (
-                    <div className="phylo-sp-img phylo-sp-empty">
-                      <Volume2 size={16} />
-                    </div>
-                  )}
-                  <div className="phylo-sp-body">
-                    <div className="phylo-sp-name">{sp.name}</div>
-                    <div className="phylo-sp-sci">
-                      {sp.sci} {sp.cnt ? `· ${sp.cnt}` : ""}
-                    </div>
-                    {topXf && (
-                      <div className="phylo-sp-twin">
-                        <Sparkles size={10} />
-                        <span>
-                          Sounds like {topXf.name} ({topXf.fam}, {(sp.xfam[0][1] * 100).toFixed(0)}%)
+          {filteredTree.length === 0 ? (
+            <div className="ptree-empty">No orders, families, or species match &ldquo;{filter}&rdquo;.</div>
+          ) : (
+            <ul className="ptree-branch-list ptree-orders">
+              {filteredTree.map((o) => {
+                const rgb = getOrderColor(o.order);
+                const isOrderOpen = Boolean(q) || expandedOrders.has(o.order);
+                return (
+                  <li key={o.order} className="ptree-node ptree-order-node">
+                    <div className="ptree-row ptree-order-row">
+                      <button
+                        type="button"
+                        className="ptree-toggle"
+                        onClick={() => toggleOrder(o.order)}
+                        aria-expanded={isOrderOpen}
+                      >
+                        {isOrderOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                        <span className="ptree-dot" style={{ background: rgbToCss(rgb) }} />
+                        <span className="ptree-order-name">{o.order}</span>
+                        <span className="ptree-meta">
+                          {o.families.length} {o.families.length === 1 ? "family" : "families"} ·{" "}
+                          {o.count.toLocaleString()} spp.
                         </span>
+                      </button>
+                      <div className="ptree-row-actions">
+                        <button
+                          type="button"
+                          className="ptree-action-btn"
+                          onClick={() => onJumpToOrderOnMap(o.order, "acoustic")}
+                          title="Highlight order on Acoustic Map"
+                        >
+                          <Compass size={12} /> Acoustic
+                        </button>
+                        <button
+                          type="button"
+                          className="ptree-action-btn"
+                          onClick={() => onJumpToOrderOnMap(o.order, "world")}
+                          title="Show order on World Map"
+                        >
+                          <Globe2 size={12} /> World
+                        </button>
                       </div>
+                    </div>
+
+                    {isOrderOpen && (
+                      <ul className="ptree-branch-list ptree-families">
+                        {o.families.map((f) => {
+                          const famKey = `${o.order}::${f.fam}`;
+                          const isFamOpen =
+                            (Boolean(q) && f.species.length <= 25) || expandedFamilies.has(famKey);
+                          const showAll = showAllFamilySpecies.has(famKey);
+                          const visibleSpecies = showAll ? f.species : f.species.slice(0, 30);
+
+                          return (
+                            <li key={famKey} className="ptree-node ptree-family-node">
+                              <div className="ptree-row ptree-family-row">
+                                <button
+                                  type="button"
+                                  className="ptree-toggle"
+                                  onClick={() => toggleFamily(famKey)}
+                                  aria-expanded={isFamOpen}
+                                >
+                                  {isFamOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                                  <span className="ptree-family-name">{f.fam}</span>
+                                  <span className="ptree-family-sci">{f.famSci}</span>
+                                  <span className="ptree-meta">{f.species.length} spp.</span>
+                                </button>
+                                <div className="ptree-row-actions">
+                                  <button
+                                    type="button"
+                                    className="ptree-action-btn"
+                                    onClick={() => onJumpToFamilyOnMap(o.order, f.fam, "acoustic")}
+                                  >
+                                    <Compass size={12} /> Acoustic
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="ptree-action-btn"
+                                    onClick={() => onJumpToFamilyOnMap(o.order, f.fam, "world")}
+                                  >
+                                    <Globe2 size={12} /> World
+                                  </button>
+                                </div>
+                              </div>
+
+                              {isFamOpen && (
+                                <ul className="ptree-branch-list ptree-species-list">
+                                  {visibleSpecies.map((sp) => {
+                                    const isSel = selectedIdx === sp.i;
+                                    const topXfam = sp.xfam[0];
+                                    const twin = topXfam ? species[topXfam[0]] : null;
+                                    return (
+                                      <li key={sp.i} className="ptree-node ptree-species-node">
+                                        <button
+                                          type="button"
+                                          className={`ptree-species-row ${isSel ? "selected" : ""}`}
+                                          onClick={() => onSelectSpecies(sp.i, true)}
+                                        >
+                                          {sp.img ? (
+                                            <img
+                                              src={sp.img}
+                                              alt=""
+                                              className="ptree-sp-thumb"
+                                              loading="lazy"
+                                            />
+                                          ) : (
+                                            <span className="ptree-sp-thumb ptree-sp-thumb-empty">
+                                              <Volume2 size={13} />
+                                            </span>
+                                          )}
+                                          <span className="ptree-sp-names">
+                                            <span className="ptree-sp-common">{sp.name}</span>
+                                            <span className="ptree-sp-sci">{sp.sci}</span>
+                                          </span>
+                                          {twin && topXfam && (
+                                            <span className="ptree-sp-twin" title={`Closest cross-family lookalike: ${twin.name}`}>
+                                              <Sparkles size={11} />
+                                              {twin.name} ({(topXfam[1] * 100).toFixed(0)}%)
+                                            </span>
+                                          )}
+                                          <span className="ptree-listen-pill">
+                                            <Volume2 size={12} /> Listen
+                                          </span>
+                                        </button>
+                                      </li>
+                                    );
+                                  })}
+                                  {!showAll && f.species.length > 30 && (
+                                    <li className="ptree-node">
+                                      <button
+                                        type="button"
+                                        className="ptree-more-btn"
+                                        onClick={() =>
+                                          setShowAllFamilySpecies((prev) => {
+                                            const next = new Set(prev);
+                                            next.add(famKey);
+                                            return next;
+                                          })
+                                        }
+                                      >
+                                        Show all {f.species.length} species in {f.fam}
+                                      </button>
+                                    </li>
+                                  )}
+                                </ul>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
                     )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
     </div>
   );

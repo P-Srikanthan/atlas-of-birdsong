@@ -691,7 +691,7 @@ export default function App() {
       getSize: (d: any) => Math.max(12, Math.min(15, 10 + Math.log2(d.count + 1) * 0.65)),
       sizeUnits: "pixels",
       getColor: [20, 23, 26, labelAlpha],
-      fontFamily: "EB Garamond, Georgia, serif",
+      fontFamily: "Helvetica Neue, Helvetica, Arial, sans-serif",
       fontWeight: 600,
       fontSettings: { sdf: true },
       outlineWidth: 4,
