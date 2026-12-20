@@ -306,8 +306,8 @@ export const SpeciesDrawer: React.FC<Props> = ({
                             className={`xfam-pill ${evo.tone === "order" ? "evo-order" : ""}`}
                             title={
                               evo.tone === "order"
-                                ? "Different Avian Order — deep evolutionary convergence"
-                                : "Different Bird Family — convergent vocalization"
+                                ? "Different Avian Order - deep evolutionary convergence"
+                                : "Different Bird Family - convergent vocalization"
                             }
                           >
                             {evo.label}

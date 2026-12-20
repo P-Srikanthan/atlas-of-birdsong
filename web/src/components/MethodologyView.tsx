@@ -17,7 +17,7 @@ export const MethodologyView: React.FC<Props> = ({ meta, onExploreAtlas }) => {
             An interactive cartographic guide to the vocal landscape of{" "}
             <strong>{meta.speciesCount.toLocaleString()}</strong> bird species across{" "}
             <strong>{meta.orders.length}</strong> avian orders and{" "}
-            <strong>{meta.families.length}</strong> families—mapped by how they sound,
+            <strong>{meta.families.length}</strong> families - mapped by how they sound,
             where they live, and how distant lineages converge on remarkably similar voices.
           </p>
           <div className="method-stats" aria-label="Atlas corpus summary">
@@ -169,8 +169,8 @@ export const MethodologyView: React.FC<Props> = ({ meta, onExploreAtlas }) => {
             {meta.speciesCount.toLocaleString()} specimens in WebGL via <strong>Deck.gl</strong>.
           </p>
           <p>
-            Crucially, every species&apos; nearest acoustic neighbors—and its{" "}
-            <strong>cross-family</strong> and <strong>cross-order lookalikes</strong>—are computed
+            Crucially, every species&apos; nearest acoustic neighbors - and its{" "}
+            <strong>cross-family</strong> and <strong>cross-order lookalikes</strong> - are computed
             by exact cosine similarity in the full <code>{meta.audioDim}-D</code> embedding space,
             never from 2D map distance. Vermilion arcs connect unrelated lineages that evolved
             strikingly similar vocalizations; Prussian blue arcs link close acoustic relatives
@@ -315,7 +315,7 @@ export const MethodologyView: React.FC<Props> = ({ meta, onExploreAtlas }) => {
             Creative Commons observations contributed by naturalists and recordists on{" "}
             <strong>iNaturalist</strong> and <strong>Xeno-Canto</strong>, with individual recordist
             credits and license badges shown in every specimen drawer. Species without an available
-            Creative Commons photograph display a plain typographic placeholder—never a synthetic
+            Creative Commons photograph display a plain typographic placeholder - never a synthetic
             bird image.
           </p>
           <p>

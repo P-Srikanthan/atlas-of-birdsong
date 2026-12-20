@@ -349,7 +349,7 @@ export default function App() {
         (s) => {
           if (reqId !== searchReqIdRef.current) return;
           if (s === "loading") setSearchStatus("Loading BGE-small text encoder (one-time ~33 MB)…");
-          if (s === "error") setSearchStatus("Neural model unavailable — showing text matches");
+          if (s === "error") setSearchStatus("Neural model unavailable - showing text matches");
         }
       );
       if (reqId !== searchReqIdRef.current) return false;
@@ -358,7 +358,7 @@ export default function App() {
         setSearchStatus(`Top ${res.length} acoustic matches via v2 Contrastive Adapter`);
         return true;
       }
-      setSearchStatus("Neural search unavailable — try another phrase or species name");
+      setSearchStatus("Neural search unavailable - try another phrase or species name");
       return false;
     },
     [atlas]
