@@ -74,7 +74,7 @@ export default function App() {
   const [hoverPos, setHoverPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
   // Filters & Legend
-  const [orderFilter, setOrderFilter] = useState<string>("ALL");
+  const [orderFilters, setOrderFilters] = useState<string[]>([]);
   const [familyFilter, setFamilyFilter] = useState<string>("ALL");
   const [regionFilter, setRegionFilter] = useState<string>("ALL");
   const [xfamOnly, setXfamOnly] = useState<boolean>(false);
@@ -252,36 +252,45 @@ export default function App() {
   }, [atlas]);
 
   // Families dynamically scoped to the currently selected Order!
+  const toggleOrderFilter = useCallback((ord: string) => {
+    setOrderFilters((prev) =>
+      prev.includes(ord) ? prev.filter((o) => o !== ord) : [...prev, ord]
+    );
+    setFamilyFilter("ALL");
+  }, []);
+
   const availableFamilies = useMemo(() => {
     if (!atlas) return [];
+    const ordSet = orderFilters.length > 0 ? new Set(orderFilters) : null;
     const counts = new Map<string, number>();
     for (const sp of atlas.species) {
-      if (orderFilter !== "ALL" && sp.ord !== orderFilter) continue;
+      if (ordSet && !ordSet.has(sp.ord)) continue;
       counts.set(sp.fam, (counts.get(sp.fam) || 0) + 1);
     }
     return Array.from(counts.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-  }, [atlas, orderFilter]);
+  }, [atlas, orderFilters]);
 
   // Filtered set of species indices (also respects active Song-only / Call-only vocal layer)
   const visibleMask = useMemo(() => {
     if (!activeAtlas) return new Set<number>();
+    const ordSet = orderFilters.length > 0 ? new Set(orderFilters) : null;
     const set = new Set<number>();
     for (const sp of activeAtlas.species) {
       if (activeLayerEntries && !activeLayerEntries[String(sp.i)]) continue;
-      if (orderFilter !== "ALL" && sp.ord !== orderFilter) continue;
+      if (ordSet && !ordSet.has(sp.ord)) continue;
       if (familyFilter !== "ALL" && sp.fam !== familyFilter) continue;
       if (regionFilter !== "ALL" && !sp.reg.includes(regionFilter)) continue;
       if (xfamOnly && sp.xfamMax < xfamThreshold) continue;
       set.add(sp.i);
     }
     return set;
-  }, [activeAtlas, activeLayerEntries, orderFilter, familyFilter, regionFilter, xfamOnly, xfamThreshold]);
+  }, [activeAtlas, activeLayerEntries, orderFilters, familyFilter, regionFilter, xfamOnly, xfamThreshold]);
 
   const hasActiveFilters =
-    orderFilter !== "ALL" || familyFilter !== "ALL" || regionFilter !== "ALL" || xfamOnly;
+    orderFilters.length > 0 || familyFilter !== "ALL" || regionFilter !== "ALL" || xfamOnly;
 
   const clearAllFilters = () => {
-    setOrderFilter("ALL");
+    setOrderFilters([]);
     setFamilyFilter("ALL");
     setRegionFilter("ALL");
     setXfamOnly(false);
@@ -483,6 +492,7 @@ export default function App() {
       getPosition: (d) => [d.x, d.y],
       getRadius: (d) => {
         if (searchHitSet.has(d.i)) return 6.2;
+        if (hasActiveFilters) return visibleMask.has(d.i) ? 0 : 1.5;
         return visibleMask.has(d.i) ? 2.9 : 1.4;
       },
       getFillColor: (d) => {
@@ -490,13 +500,15 @@ export default function App() {
         if (hasSearch) {
           return searchHitSet.has(d.i) ? [184, 58, 36, 245] : [r, g, b, 24];
         }
-        if (!visibleMask.has(d.i)) return [140, 132, 120, 22];
+        if (hasActiveFilters) {
+          return visibleMask.has(d.i) ? [0, 0, 0, 0] : [140, 132, 120, 18];
+        }
         if (dimmedForSelection) return [r, g, b, 68];
         return [r, g, b, 210];
       },
       updateTriggers: {
-        getRadius: [visibleMask, searchHitSet],
-        getFillColor: [visibleMask, searchHitSet, dimmedForSelection],
+        getRadius: [visibleMask, searchHitSet, hasActiveFilters],
+        getFillColor: [visibleMask, searchHitSet, dimmedForSelection, hasActiveFilters],
         getLineWidth: [searchHitSet],
       },
       onHover: (info) => {
@@ -513,7 +525,57 @@ export default function App() {
         }
       },
     });
-  }, [activeAtlas, activeLayerEntries, visibleMask, searchHitSet, selectedIdx, flyToSpecies]);
+  }, [activeAtlas, activeLayerEntries, visibleMask, searchHitSet, selectedIdx, hasActiveFilters, flyToSpecies]);
+
+  // 1b. Dedicated Foreground Filtered Layer (renders selected orders/families/regions crisply on top)
+  const filteredScatterLayer = useMemo(() => {
+    if (!activeAtlas || !hasActiveFilters) return null;
+    const filteredData = activeAtlas.species.filter((s) => visibleMask.has(s.i));
+    if (filteredData.length === 0) return null;
+    const hasSearch = searchHitSet.size > 0;
+    const dimmedForSelection = selectedIdx !== null;
+
+    return new ScatterplotLayer<SpeciesRecord>({
+      id: "bird-species-filtered",
+      data: filteredData,
+      pickable: true,
+      radiusUnits: "pixels",
+      radiusMinPixels: 3.5,
+      radiusMaxPixels: 10.5,
+      stroked: true,
+      lineWidthUnits: "pixels",
+      getLineWidth: (d) => (searchHitSet.has(d.i) ? 2.0 : 1.0),
+      getLineColor: [255, 255, 255, 235],
+      getPosition: (d) => [d.x, d.y],
+      getRadius: (d) => (searchHitSet.has(d.i) ? 6.5 : 4.6),
+      getFillColor: (d) => {
+        const [r, g, b] = getOrderColor(d.ord);
+        if (hasSearch) {
+          return searchHitSet.has(d.i) ? [184, 58, 36, 255] : [r, g, b, 85];
+        }
+        if (dimmedForSelection) return [r, g, b, 150];
+        return [r, g, b, 245];
+      },
+      updateTriggers: {
+        getRadius: [searchHitSet],
+        getFillColor: [searchHitSet, dimmedForSelection],
+        getLineWidth: [searchHitSet],
+      },
+      onHover: (info) => {
+        if (info.object) {
+          setHoveredIdx(info.object.i);
+          setHoverPos({ x: info.x, y: info.y });
+        } else {
+          setHoveredIdx(null);
+        }
+      },
+      onClick: (info) => {
+        if (info.object) {
+          flyToSpecies(info.object.i, true);
+        }
+      },
+    });
+  }, [activeAtlas, hasActiveFilters, visibleMask, searchHitSet, selectedIdx, flyToSpecies]);
 
   // 2. O(1) Highlight Overlay Layer (only ~12 points: selected + hovered + top-10 neighbors)
   const highlightLayers = useMemo(() => {
@@ -607,7 +669,7 @@ export default function App() {
     return new TextLayer({
       id: "cluster-labels",
       data: placed,
-      visible: labelAlpha > 12 && !xfamOnly,
+      visible: labelAlpha > 12 && !hasActiveFilters,
       getPosition: (d: any) => [d.x, d.y],
       getText: (d: any) => d.label,
       getSize: (d: any) => Math.max(12, Math.min(15, 10 + Math.log2(d.count + 1) * 0.65)),
@@ -623,11 +685,11 @@ export default function App() {
       backgroundPadding: [5, 2, 5, 2],
       pickable: false,
     });
-  }, [activeAtlas, viewState.zoom, xfamOnly]);
+  }, [activeAtlas, viewState.zoom, hasActiveFilters]);
 
   const layers = useMemo(
-    () => [contourLayer, baseScatterLayer, ...highlightLayers, clusterTextLayer].filter(Boolean),
-    [contourLayer, baseScatterLayer, highlightLayers, clusterTextLayer]
+    () => [contourLayer, baseScatterLayer, filteredScatterLayer, ...highlightLayers, clusterTextLayer].filter(Boolean),
+    [contourLayer, baseScatterLayer, filteredScatterLayer, highlightLayers, clusterTextLayer]
   );
 
   if (loadErr) {
@@ -699,12 +761,12 @@ export default function App() {
           selectedIdx={selectedIdx}
           onSelectSpecies={(idx, ap) => flyToSpecies(idx, ap ?? true)}
           onJumpToOrderOnMap={(ord, tab) => {
-            setOrderFilter(ord);
+            setOrderFilters([ord]);
             setFamilyFilter("ALL");
             setActiveTab(tab);
           }}
           onJumpToFamilyOnMap={(ord, fam, tab) => {
-            setOrderFilter(ord);
+            setOrderFilters([ord]);
             setFamilyFilter(fam);
             setActiveTab(tab);
           }}
@@ -921,9 +983,23 @@ export default function App() {
           {/* Active Filter Pills */}
           {hasActiveFilters && !showFilters && (
             <div className="active-filter-pills">
-              {orderFilter !== "ALL" && (
-                <button type="button" className="af-pill" onClick={() => { setOrderFilter("ALL"); setFamilyFilter("ALL"); }}>
-                  {orderFilter} <X size={11} />
+              {orderFilters.map((ord) => (
+                <button
+                  key={ord}
+                  type="button"
+                  className="af-pill"
+                  onClick={() => toggleOrderFilter(ord)}
+                >
+                  <span
+                    className="tt-dot"
+                    style={{ background: rgbToCss(getOrderColor(ord)) }}
+                  />
+                  {ord} <X size={11} />
+                </button>
+              ))}
+              {orderFilters.length > 1 && (
+                <button type="button" className="af-pill" onClick={() => setOrderFilters([])}>
+                  Clear orders <X size={11} />
                 </button>
               )}
               {familyFilter !== "ALL" && (
@@ -949,16 +1025,26 @@ export default function App() {
             <div className="filter-panel">
               <select
                 aria-label="Filter by avian order"
-                value={orderFilter}
+                value=""
                 onChange={(e) => {
-                  setOrderFilter(e.target.value);
-                  setFamilyFilter("ALL");
+                  const val = e.target.value;
+                  if (val === "ALL") {
+                    setOrderFilters([]);
+                    setFamilyFilter("ALL");
+                  } else if (val) {
+                    toggleOrderFilter(val);
+                  }
                 }}
               >
-                <option value="ALL">All Orders ({atlas.meta.orders.length})</option>
+                <option value="">
+                  {orderFilters.length === 0
+                    ? `All Orders (${atlas.meta.orders.length}) - pick to add`
+                    : `${orderFilters.length} Order${orderFilters.length > 1 ? "s" : ""} selected - pick to toggle`}
+                </option>
+                {orderFilters.length > 0 && <option value="ALL">Clear all orders</option>}
                 {atlas.meta.orders.map((o) => (
                   <option key={o} value={o}>
-                    {o}
+                    {orderFilters.includes(o) ? `✓ ${o}` : o}
                   </option>
                 ))}
               </select>
@@ -1084,23 +1170,36 @@ export default function App() {
       {showLegend && (
         <div className="order-legend-popover" role="region" aria-label="Avian order color legend">
           <div className="legend-header">
-            <span>Avian Orders (click to filter)</span>
-            <button type="button" onClick={() => setShowLegend(false)} aria-label="Close legend">
-              <X size={13} />
-            </button>
+            <span>
+              Avian Orders ({orderFilters.length > 0 ? `${orderFilters.length} selected` : "multi-select"})
+            </span>
+            <div className="legend-header-actions">
+              {orderFilters.length > 0 && (
+                <button
+                  type="button"
+                  className="legend-clear-btn"
+                  onClick={() => {
+                    setOrderFilters([]);
+                    setFamilyFilter("ALL");
+                  }}
+                >
+                  Clear
+                </button>
+              )}
+              <button type="button" onClick={() => setShowLegend(false)} aria-label="Close legend">
+                <X size={13} />
+              </button>
+            </div>
           </div>
           <div className="legend-grid">
             {orderStats.map(([ord, cnt]) => {
-              const active = orderFilter === ord;
+              const active = orderFilters.includes(ord);
               return (
                 <button
                   key={ord}
                   type="button"
                   className={`legend-order-btn ${active ? "active" : ""}`}
-                  onClick={() => {
-                    setOrderFilter(active ? "ALL" : ord);
-                    setFamilyFilter("ALL");
-                  }}
+                  onClick={() => toggleOrderFilter(ord)}
                 >
                   <span
                     className="tt-dot"
@@ -1245,7 +1344,7 @@ export default function App() {
           onGoBack={goBackSpecies}
           onSelectSpecies={(idx, autoPlay) => flyToSpecies(idx, autoPlay ?? true)}
           onFilterOrder={(ord) => {
-            setOrderFilter(ord);
+            setOrderFilters([ord]);
             setFamilyFilter("ALL");
           }}
           onFilterFamily={(fam) => setFamilyFilter(fam)}

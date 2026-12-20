@@ -747,6 +747,26 @@ button, input, select {
   display: flex;
 }
 
+.legend-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.legend-header .legend-clear-btn {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--vermilion);
+  padding: 2px 6px;
+  border-radius: 3px;
+  border: 1px solid rgba(184, 58, 36, 0.28);
+  background: var(--vermilion-soft);
+}
+
+.legend-header .legend-clear-btn:hover {
+  background: rgba(184, 58, 36, 0.16);
+}
+
 .legend-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
