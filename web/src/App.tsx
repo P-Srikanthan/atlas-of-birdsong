@@ -51,7 +51,9 @@ export default function App() {
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<AtlasTab>(() => {
     const p = new URLSearchParams(window.location.search).get("tab");
-    return p === "world" || p === "phylogeny" || p === "report" || p === "about" ? p : "acoustic";
+    return p === "acoustic" || p === "world" || p === "phylogeny" || p === "report" || p === "about"
+      ? p
+      : "world";
   });
   const [vocalLayer, setVocalLayer] = useState<VocalLayer>("all");
   const [songOverlay, setSongOverlay] = useState<VocalLayerOverlay | null>(null);
@@ -389,18 +391,33 @@ export default function App() {
   );
 
   const surpriseMe = useCallback(() => {
-    if (!atlas) return;
-    const pool = Array.from(visibleMask);
+    if (!activeAtlas) return;
+    let pool = Array.from(visibleMask);
+    if (activeTab === "world") {
+      const geoPool = pool.filter((i) => {
+        const sp = activeAtlas.species[i];
+        return sp && sp.geoExact && sp.lat != null && sp.lon != null;
+      });
+      if (geoPool.length > 0) pool = geoPool;
+    }
     if (pool.length === 0) return;
     const idx = pool[Math.floor(Math.random() * pool.length)];
     flyToSpecies(idx, true);
-  }, [atlas, visibleMask, flyToSpecies]);
+  }, [activeAtlas, activeTab, visibleMask, flyToSpecies]);
 
   const jumpTopConvergent = useCallback(() => {
-    if (topConvergentIndices.length === 0) return;
-    const pick = topConvergentIndices[Math.floor(Math.random() * topConvergentIndices.length)];
+    if (!activeAtlas || topConvergentIndices.length === 0) return;
+    let pool = topConvergentIndices;
+    if (activeTab === "world") {
+      const geoPool = pool.filter((i) => {
+        const sp = activeAtlas.species[i];
+        return sp && sp.geoExact && sp.lat != null && sp.lon != null;
+      });
+      if (geoPool.length > 0) pool = geoPool;
+    }
+    const pick = pool[Math.floor(Math.random() * pool.length)];
     flyToSpecies(pick, true);
-  }, [topConvergentIndices, flyToSpecies]);
+  }, [activeAtlas, activeTab, topConvergentIndices, flyToSpecies]);
 
   const resetView = useCallback(() => {
     setViewState({
@@ -509,6 +526,7 @@ export default function App() {
   const hoveredSpecies = hoveredIdx !== null ? atlas.species[hoveredIdx] : null;
   const drawerRightBound = selectedIdx !== null ? window.innerWidth - 404 : window.innerWidth - 16;
   const isDocMode = activeTab === "report" || activeTab === "about";
+  const isMapTab = activeTab === "world" || activeTab === "acoustic";
 
   return (
     <div className={`atlas-root ${selectedIdx !== null ? "drawer-open" : ""} ${isDocMode ? "doc-mode" : ""}`}>
@@ -578,20 +596,20 @@ export default function App() {
             <button
               type="button"
               role="tab"
-              aria-selected={activeTab === "acoustic"}
-              className={activeTab === "acoustic" ? "active" : ""}
-              onClick={() => switchTab("acoustic")}
-            >
-              <Compass size={12} /> Acoustic
-            </button>
-            <button
-              type="button"
-              role="tab"
               aria-selected={activeTab === "world"}
               className={activeTab === "world" ? "active" : ""}
               onClick={() => switchTab("world")}
             >
               <Globe2 size={12} /> World Map
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "acoustic"}
+              className={activeTab === "acoustic" ? "active" : ""}
+              onClick={() => switchTab("acoustic")}
+            >
+              <Compass size={12} /> Acoustic Map
             </button>
             <button
               type="button"
@@ -911,9 +929,9 @@ export default function App() {
         />
       )}
 
-      {activeTab === "world" && (
+      {activeTab === "world" && activeAtlas && (
         <WorldMapView
-          species={atlas.species}
+          species={activeAtlas.species}
           visibleMask={visibleMask}
           searchHitSet={searchHitSet}
           selectedIdx={selectedIdx}
@@ -987,8 +1005,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Interactive Collapsible Order Color Legend (Acoustic only) */}
-      {showLegend && activeTab === "acoustic" && (
+      {/* Interactive Collapsible Order Color Legend (World Map & Acoustic Map) */}
+      {showLegend && isMapTab && (
         <div className="order-legend-popover" role="region" aria-label="Avian order color legend">
           <div className="legend-header">
             <span>
@@ -1035,8 +1053,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Quick "How to Use" Popover (Acoustic only) */}
-      {showGuide && activeTab === "acoustic" && (
+      {/* Quick "How to Use" Popover (World Map & Acoustic Map) */}
+      {showGuide && isMapTab && (
         <div className="guide-popover" role="region" aria-label="How to use the Atlas of Birdsong">
           <div className="legend-header">
             <span>How to Use the Atlas</span>
@@ -1064,8 +1082,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Mobile Tools Popover (Acoustic only) */}
-      {isMobile && showMobileTools && activeTab === "acoustic" && (
+      {/* Mobile Tools Popover (World Map & Acoustic Map) */}
+      {isMobile && showMobileTools && isMapTab && (
         <div className="mobile-tools-popover" role="region" aria-label="Map tools">
           <div className="legend-header">
             <span>Atlas Tools</span>
@@ -1106,22 +1124,24 @@ export default function App() {
             >
               <HelpCircle size={14} /> How to use
             </button>
-            <button
-              type="button"
-              className="disc-btn"
-              onClick={() => {
-                setShowMobileTools(false);
-                resetView();
-              }}
-            >
-              <RotateCcw size={14} /> Reset view
-            </button>
+            {activeTab === "acoustic" && (
+              <button
+                type="button"
+                className="disc-btn"
+                onClick={() => {
+                  setShowMobileTools(false);
+                  resetView();
+                }}
+              >
+                <RotateCcw size={14} /> Reset view
+              </button>
+            )}
           </div>
         </div>
       )}
 
-      {/* Bottom-Left Discovery & Map Controls (Acoustic map only - never crowds World Map or Phylogeny) */}
-      {activeTab === "acoustic" && (!isMobile || selectedIdx === null) && (
+      {/* Bottom-Left Discovery & Map Controls (World Map & Acoustic Map only) */}
+      {isMapTab && (!isMobile || selectedIdx === null) && (
         <div className="discovery-bar">
         <div className="vocal-layer-group" role="tablist" aria-label="Vocalization layer">
           <button
@@ -1211,17 +1231,19 @@ export default function App() {
             >
               <HelpCircle size={14} /> How to use
             </button>
-            <div className="zoom-group">
-              <button type="button" className="disc-icon-btn" onClick={() => stepZoom(0.8)} aria-label="Zoom in" title="Zoom in">
-                <Plus size={14} />
-              </button>
-              <button type="button" className="disc-icon-btn" onClick={() => stepZoom(-0.8)} aria-label="Zoom out" title="Zoom out">
-                <Minus size={14} />
-              </button>
-              <button type="button" className="disc-icon-btn" onClick={resetView} aria-label="Reset map view" title="Reset view">
-                <RotateCcw size={13} />
-              </button>
-            </div>
+            {activeTab === "acoustic" && (
+              <div className="zoom-group">
+                <button type="button" className="disc-icon-btn" onClick={() => stepZoom(0.8)} aria-label="Zoom in" title="Zoom in">
+                  <Plus size={14} />
+                </button>
+                <button type="button" className="disc-icon-btn" onClick={() => stepZoom(-0.8)} aria-label="Zoom out" title="Zoom out">
+                  <Minus size={14} />
+                </button>
+                <button type="button" className="disc-icon-btn" onClick={resetView} aria-label="Reset map view" title="Reset view">
+                  <RotateCcw size={13} />
+                </button>
+              </div>
+            )}
           </>
         )}
       </div>
