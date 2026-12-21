@@ -21,6 +21,7 @@ interface Props {
   searchHitSet: Set<number>;
   selectedIdx: number | null;
   hoveredIdx: number | null;
+  pickingRadius?: number;
   onHover: (idx: number | null, pos: { x: number; y: number }) => void;
   onSelectSpecies: (idx: number, autoPlay?: boolean) => void;
 }
@@ -47,6 +48,7 @@ export const WorldMapView: React.FC<Props> = ({
   searchHitSet,
   selectedIdx,
   hoveredIdx,
+  pickingRadius = 4,
   onHover,
   onSelectSpecies,
 }) => {
@@ -256,6 +258,7 @@ export const WorldMapView: React.FC<Props> = ({
         onViewStateChange={({ viewState: vs }: any) => setViewState(vs)}
         controller={true}
         layers={layers}
+        pickingRadius={pickingRadius}
         getCursor={({ isHovering }) => (isHovering ? "pointer" : "grab")}
       />
 

@@ -18,11 +18,13 @@ import {
   FileText,
   Star,
   HelpCircle,
+  SlidersHorizontal,
 } from "lucide-react";
 import { AtlasPayload, AtlasTab, SearchHit, SearchMode, VocalLayer, VocalLayerOverlay } from "./types";
 import { getOrderColor, rgbToCss } from "./colors";
 import { embeddingStore } from "./embeddings";
 import { formatRegionLabel, isRawGeoRegion } from "./formatters";
+import { useIsMobile, useIsTouch } from "./hooks/useViewport";
 import { AcousticMapView, OrthoViewState } from "./components/AcousticMapView";
 import { SpeciesDrawer } from "./components/SpeciesDrawer";
 import { WorldMapView } from "./components/WorldMapView";
@@ -71,6 +73,10 @@ export default function App() {
   const [showFilters, setShowFilters] = useState<boolean>(false);
   const [showLegend, setShowLegend] = useState<boolean>(false);
   const [showGuide, setShowGuide] = useState<boolean>(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState<boolean>(false);
+  const [showMobileTools, setShowMobileTools] = useState<boolean>(false);
+  const isMobile = useIsMobile();
+  const isTouch = useIsTouch();
 
   // Search
   const [searchMode, setSearchMode] = useState<SearchMode>("species");
@@ -191,13 +197,17 @@ export default function App() {
       }
       setSelectedIdx(idx);
       setShowDropdown(false);
+      setMobileSearchOpen(false);
+      setShowMobileTools(false);
       setViewState((prev) => {
         const nextZoom = Math.max(prev.zoom, 3.6);
-        // Offset target X right by ~160 screen pixels in world units so bird centers cleanly left of the 376px drawer
+        // Desktop: offset X right so bird centers left of the 392px drawer
+        // Mobile: offset Y down so bird sits cleanly in upper third above the bottom sheet
         const worldOffsetX = window.innerWidth > 900 ? 150 / Math.pow(2, nextZoom) : 0;
+        const worldOffsetY = window.innerWidth <= 768 ? 140 / Math.pow(2, nextZoom) : 0;
         return {
           ...prev,
-          target: [sp.x + worldOffsetX, sp.y, 0],
+          target: [sp.x + worldOffsetX, sp.y + worldOffsetY, 0],
           zoom: nextZoom,
           transitionDuration: 520,
           transitionInterpolator: new LinearInterpolator(["target", "zoom"]),
@@ -493,30 +503,52 @@ export default function App() {
               <Compass size={18} className="brand-icon" />
               <h1>Atlas of Birdsong</h1>
             </div>
-            <a
-              className="github-stars-pill"
-              href="https://github.com/P-Srikanthan/atlas-of-birdsong"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={
-                githubStars !== null && githubStars > 0
-                  ? `Atlas of Birdsong on GitHub, ${githubStars.toLocaleString()} stars`
-                  : "Atlas of Birdsong on GitHub"
-              }
-              title="View source code and analysis scripts on GitHub"
-            >
-              <svg className="github-stars-logo" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 .297a12 12 0 0 0-3.793 23.385c.6.111.82-.261.82-.577v-2.234c-3.338.726-4.043-1.416-4.043-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.729.083-.729 1.205.085 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.467-1.334-5.467-5.931 0-1.31.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.323 3.301 1.23a11.52 11.52 0 0 1 3.003-.404c1.018.005 2.042.138 3.003.404 2.291-1.553 3.297-1.23 3.297-1.23.654 1.652.243 2.873.119 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.625-5.479 5.922.43.372.823 1.102.823 2.222v3.293c0 .319.216.694.825.576A12.001 12.001 0 0 0 12 .297Z" />
-              </svg>
-              <Star size={11} className="github-stars-star" fill="currentColor" aria-hidden="true" />
-              <span>
-                {githubStars !== null && githubStars > 0
-                  ? githubStars >= 1000
-                    ? `${(githubStars / 1000).toFixed(1)}k`
-                    : githubStars.toLocaleString()
-                  : "GitHub"}
-              </span>
-            </a>
+            <div className="brand-title-actions">
+              {isMobile && activeTab !== "report" && activeTab !== "about" && (
+                <button
+                  type="button"
+                  className={`mobile-search-toggle ${mobileSearchOpen || query || hasActiveFilters ? "active" : ""}`}
+                  onClick={() => {
+                    setMobileSearchOpen((v) => !v);
+                    setShowMobileTools(false);
+                    if (!mobileSearchOpen) {
+                      setTimeout(() => searchInputRef.current?.focus(), 60);
+                    }
+                  }}
+                  aria-label={mobileSearchOpen ? "Close search" : "Open search and filters"}
+                >
+                  {mobileSearchOpen ? <X size={15} /> : <Search size={15} />}
+                  <span>{mobileSearchOpen ? "Close" : "Search"}</span>
+                  {!mobileSearchOpen && (query || hasActiveFilters) && (
+                    <span className="mobile-active-dot" aria-hidden="true" />
+                  )}
+                </button>
+              )}
+              <a
+                className="github-stars-pill"
+                href="https://github.com/P-Srikanthan/atlas-of-birdsong"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={
+                  githubStars !== null && githubStars > 0
+                    ? `Atlas of Birdsong on GitHub, ${githubStars.toLocaleString()} stars`
+                    : "Atlas of Birdsong on GitHub"
+                }
+                title="View source code and analysis scripts on GitHub"
+              >
+                <svg className="github-stars-logo" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 .297a12 12 0 0 0-3.793 23.385c.6.111.82-.261.82-.577v-2.234c-3.338.726-4.043-1.416-4.043-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.09-.745.083-.729.083-.729 1.205.085 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.108-.775.418-1.305.762-1.605-2.665-.303-5.467-1.334-5.467-5.931 0-1.31.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.323 3.301 1.23a11.52 11.52 0 0 1 3.003-.404c1.018.005 2.042.138 3.003.404 2.291-1.553 3.297-1.23 3.297-1.23.654 1.652.243 2.873.119 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.625-5.479 5.922.43.372.823 1.102.823 2.222v3.293c0 .319.216.694.825.576A12.001 12.001 0 0 0 12 .297Z" />
+                </svg>
+                <Star size={11} className="github-stars-star" fill="currentColor" aria-hidden="true" />
+                <span>
+                  {githubStars !== null && githubStars > 0
+                    ? githubStars >= 1000
+                      ? `${(githubStars / 1000).toFixed(1)}k`
+                      : githubStars.toLocaleString()
+                    : "GitHub"}
+                </span>
+              </a>
+            </div>
           </div>
           <div className="brand-sub">
             <span>
@@ -574,7 +606,7 @@ export default function App() {
           </div>
         </header>
 
-        {activeTab !== "report" && activeTab !== "about" && (
+        {activeTab !== "report" && activeTab !== "about" && (!isMobile || mobileSearchOpen) && (
           <div className="search-dock" ref={searchDockRef}>
           <div className="search-mode-tabs" role="tablist" aria-label="Search modes">
             <button
@@ -856,6 +888,7 @@ export default function App() {
           hasActiveFilters={hasActiveFilters}
           selectedIdx={selectedIdx}
           hoveredIdx={hoveredIdx}
+          pickingRadius={isTouch || isMobile ? 14 : 4}
           onHover={handleAcousticHover}
           onSelectSpecies={handleAcousticSelect}
         />
@@ -868,6 +901,7 @@ export default function App() {
           searchHitSet={searchHitSet}
           selectedIdx={selectedIdx}
           hoveredIdx={hoveredIdx}
+          pickingRadius={isTouch || isMobile ? 14 : 4}
           onHover={(idx, pos) => {
             setHoveredIdx(idx);
             if (idx !== null) setHoverPos(pos);
@@ -907,8 +941,8 @@ export default function App() {
         />
       )}
 
-      {/* Viewport- and Drawer-Clamped Hover Tooltip */}
-      {hoveredSpecies && hoveredIdx !== selectedIdx && (
+      {/* Viewport- and Drawer-Clamped Hover Tooltip (desktop pointer only) */}
+      {!isTouch && !isMobile && hoveredSpecies && hoveredIdx !== selectedIdx && (
         <div
           className="hover-tooltip"
           style={{
@@ -1013,8 +1047,64 @@ export default function App() {
         </div>
       )}
 
+      {/* Mobile Tools Popover (compact secondary actions on small screens) */}
+      {isMobile && showMobileTools && activeTab !== "about" && activeTab !== "report" && (
+        <div className="mobile-tools-popover" role="region" aria-label="Map tools">
+          <div className="legend-header">
+            <span>Atlas Tools</span>
+            <button type="button" onClick={() => setShowMobileTools(false)} aria-label="Close tools">
+              <X size={14} />
+            </button>
+          </div>
+          <div className="mobile-tools-grid">
+            <button
+              type="button"
+              className="disc-btn disc-gold"
+              onClick={() => {
+                setShowMobileTools(false);
+                jumpTopConvergent();
+              }}
+            >
+              <Sparkles size={14} /> Convergent Lookalike
+            </button>
+            <button
+              type="button"
+              className={`disc-btn ${showLegend ? "disc-gold" : ""}`}
+              onClick={() => {
+                setShowMobileTools(false);
+                setShowLegend((v) => !v);
+                setShowGuide(false);
+              }}
+            >
+              <Layers size={14} /> Avian Orders
+            </button>
+            <button
+              type="button"
+              className={`disc-btn ${showGuide ? "disc-gold" : ""}`}
+              onClick={() => {
+                setShowMobileTools(false);
+                setShowGuide((v) => !v);
+                setShowLegend(false);
+              }}
+            >
+              <HelpCircle size={14} /> How to use
+            </button>
+            <button
+              type="button"
+              className="disc-btn"
+              onClick={() => {
+                setShowMobileTools(false);
+                resetView();
+              }}
+            >
+              <RotateCcw size={14} /> Reset view
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Bottom-Left Discovery & Map Controls */}
-      {activeTab !== "about" && activeTab !== "report" && (
+      {activeTab !== "about" && activeTab !== "report" && (!isMobile || selectedIdx === null) && (
         <div className="discovery-bar">
         <div className="vocal-layer-group" role="tablist" aria-label="Vocalization layer">
           <button
@@ -1050,44 +1140,61 @@ export default function App() {
         </div>
         {loadingLayer && <span className="layer-loading-pill">Loading…</span>}
         <button type="button" className="disc-btn" onClick={surpriseMe} title="Random bird (R)">
-          <Shuffle size={14} /> Surprise Me
+          <Shuffle size={14} /> {isMobile ? "Surprise" : "Surprise Me"}
         </button>
-        <button type="button" className="disc-btn disc-gold" onClick={jumpTopConvergent}>
-          <Sparkles size={14} /> Convergent Lookalike
-        </button>
-        <button
-          type="button"
-          className={`disc-btn ${showLegend ? "disc-gold" : ""}`}
-          onClick={() => {
-            setShowLegend((v) => !v);
-            setShowGuide(false);
-          }}
-          title="Avian Order Color Legend"
-        >
-          <Layers size={14} /> Orders
-        </button>
-        <button
-          type="button"
-          className={`disc-btn ${showGuide ? "disc-gold" : ""}`}
-          onClick={() => {
-            setShowGuide((v) => !v);
-            setShowLegend(false);
-          }}
-          title="How to use the Atlas"
-        >
-          <HelpCircle size={14} /> How to use
-        </button>
-        <div className="zoom-group">
-          <button type="button" className="disc-icon-btn" onClick={() => stepZoom(0.8)} aria-label="Zoom in" title="Zoom in">
-            <Plus size={14} />
+        {isMobile ? (
+          <button
+            type="button"
+            className={`disc-btn ${showMobileTools || showLegend || showGuide ? "disc-gold" : ""}`}
+            onClick={() => {
+              setShowMobileTools((v) => !v);
+              setShowLegend(false);
+              setShowGuide(false);
+            }}
+            aria-label="More map tools"
+          >
+            <SlidersHorizontal size={14} /> Tools
           </button>
-          <button type="button" className="disc-icon-btn" onClick={() => stepZoom(-0.8)} aria-label="Zoom out" title="Zoom out">
-            <Minus size={14} />
-          </button>
-          <button type="button" className="disc-icon-btn" onClick={resetView} aria-label="Reset map view" title="Reset view">
-            <RotateCcw size={13} />
-          </button>
-        </div>
+        ) : (
+          <>
+            <button type="button" className="disc-btn disc-gold" onClick={jumpTopConvergent}>
+              <Sparkles size={14} /> Convergent Lookalike
+            </button>
+            <button
+              type="button"
+              className={`disc-btn ${showLegend ? "disc-gold" : ""}`}
+              onClick={() => {
+                setShowLegend((v) => !v);
+                setShowGuide(false);
+              }}
+              title="Avian Order Color Legend"
+            >
+              <Layers size={14} /> Orders
+            </button>
+            <button
+              type="button"
+              className={`disc-btn ${showGuide ? "disc-gold" : ""}`}
+              onClick={() => {
+                setShowGuide((v) => !v);
+                setShowLegend(false);
+              }}
+              title="How to use the Atlas"
+            >
+              <HelpCircle size={14} /> How to use
+            </button>
+            <div className="zoom-group">
+              <button type="button" className="disc-icon-btn" onClick={() => stepZoom(0.8)} aria-label="Zoom in" title="Zoom in">
+                <Plus size={14} />
+              </button>
+              <button type="button" className="disc-icon-btn" onClick={() => stepZoom(-0.8)} aria-label="Zoom out" title="Zoom out">
+                <Minus size={14} />
+              </button>
+              <button type="button" className="disc-icon-btn" onClick={resetView} aria-label="Reset map view" title="Reset view">
+                <RotateCcw size={13} />
+              </button>
+            </div>
+          </>
+        )}
       </div>
       )}
 

@@ -22,6 +22,7 @@ interface Props {
   hasActiveFilters: boolean;
   selectedIdx: number | null;
   hoveredIdx: number | null;
+  pickingRadius?: number;
   onHover: (idx: number | null, pos: { x: number; y: number }) => void;
   onSelectSpecies: (idx: number) => void;
 }
@@ -36,6 +37,7 @@ export const AcousticMapView: React.FC<Props> = ({
   hasActiveFilters,
   selectedIdx,
   hoveredIdx,
+  pickingRadius = 4,
   onHover,
   onSelectSpecies,
 }) => {
@@ -300,6 +302,7 @@ export const AcousticMapView: React.FC<Props> = ({
         }
         controller={{ dragRotate: false, touchRotate: false }}
         layers={layers}
+        pickingRadius={pickingRadius}
         getCursor={({ isHovering }) => (isHovering ? "pointer" : "grab")}
       />
     </div>

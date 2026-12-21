@@ -50,6 +50,7 @@ export const SpeciesDrawer: React.FC<Props> = ({
   );
   const [loadingVisual, setLoadingVisual] = useState(false);
   const [vocExpanded, setVocExpanded] = useState(false);
+  const [sheetExpanded, setSheetExpanded] = useState(false);
 
   // Reset expand state on species change
   useEffect(() => {
@@ -103,7 +104,18 @@ export const SpeciesDrawer: React.FC<Props> = ({
   const formattedImgLic = formatLicense(species.imgLic);
 
   return (
-    <aside className="drawer" aria-label={`Field guide for ${species.name}`}>
+    <aside
+      className={`drawer ${sheetExpanded ? "sheet-expanded" : ""}`}
+      aria-label={`Field guide for ${species.name}`}
+    >
+      <button
+        type="button"
+        className="drawer-sheet-handle"
+        onClick={() => setSheetExpanded((v) => !v)}
+        aria-label={sheetExpanded ? "Collapse field guide sheet" : "Expand field guide sheet"}
+      >
+        <span className="drawer-handle-pill" aria-hidden="true" />
+      </button>
       <div className="drawer-header">
         <div className="drawer-title-group">
           {canGoBack && (

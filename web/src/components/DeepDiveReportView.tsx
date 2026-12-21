@@ -349,6 +349,28 @@ export const DeepDiveReportView: React.FC<Props> = ({ onExploreAtlas }) => {
                 <BookOpen size={14} /> References ({references.length})
               </button>
             </div>
+            {sections.length > 0 && (
+              <div className="report-mobile-toc">
+                <select
+                  aria-label="Jump to report section"
+                  defaultValue=""
+                  onChange={(e) => {
+                    const targetId = e.target.value;
+                    if (!targetId) return;
+                    const el = document.getElementById(targetId);
+                    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                    e.currentTarget.value = "";
+                  }}
+                >
+                  <option value="">Jump to section...</option>
+                  {sections.map((sec) => (
+                    <option key={sec.id} value={sec.id}>
+                      {sec.num}. {sec.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </header>
 
           {sections.map((sec) => (
