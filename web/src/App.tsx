@@ -444,6 +444,23 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [showDropdown, showFilters, showLegend, selectedIdx, surpriseMe]);
 
+  const switchTab = useCallback(
+    (next: AtlasTab, keepSpecies = false) => {
+      setActiveTab(next);
+      setShowLegend(false);
+      setShowGuide(false);
+      setShowMobileTools(false);
+      setMobileSearchOpen(false);
+      setShowDropdown(false);
+      setHoveredIdx(null);
+      // Never let the species drawer linger over reading/tree tabs or across mobile tab switches
+      if (!keepSpecies && (next === "report" || next === "about" || next === "phylogeny" || isMobile)) {
+        setSelectedIdx(null);
+      }
+    },
+    [isMobile]
+  );
+
   const handleAcousticHover = useCallback((idx: number | null, pos: { x: number; y: number }) => {
     setHoveredIdx(idx);
     if (idx !== null) setHoverPos(pos);
@@ -563,7 +580,7 @@ export default function App() {
               role="tab"
               aria-selected={activeTab === "acoustic"}
               className={activeTab === "acoustic" ? "active" : ""}
-              onClick={() => setActiveTab("acoustic")}
+              onClick={() => switchTab("acoustic")}
             >
               <Compass size={12} /> Acoustic
             </button>
@@ -572,7 +589,7 @@ export default function App() {
               role="tab"
               aria-selected={activeTab === "world"}
               className={activeTab === "world" ? "active" : ""}
-              onClick={() => setActiveTab("world")}
+              onClick={() => switchTab("world")}
             >
               <Globe2 size={12} /> World Map
             </button>
@@ -581,7 +598,7 @@ export default function App() {
               role="tab"
               aria-selected={activeTab === "phylogeny"}
               className={activeTab === "phylogeny" ? "active" : ""}
-              onClick={() => setActiveTab("phylogeny")}
+              onClick={() => switchTab("phylogeny")}
             >
               <GitBranch size={12} /> Phylogeny
             </button>
@@ -590,7 +607,7 @@ export default function App() {
               role="tab"
               aria-selected={activeTab === "about"}
               className={activeTab === "about" ? "active" : ""}
-              onClick={() => setActiveTab("about")}
+              onClick={() => switchTab("about")}
             >
               <BookOpen size={12} /> How It&apos;s Made
             </button>
@@ -599,7 +616,7 @@ export default function App() {
               role="tab"
               aria-selected={activeTab === "report"}
               className={activeTab === "report" ? "active" : ""}
-              onClick={() => setActiveTab("report")}
+              onClick={() => switchTab("report")}
             >
               <FileText size={12} /> Deep Dive
             </button>
@@ -918,26 +935,26 @@ export default function App() {
           onJumpToOrderOnMap={(ord, tab) => {
             setOrderFilters([ord]);
             setFamilyFilter("ALL");
-            setActiveTab(tab);
+            switchTab(tab);
           }}
           onJumpToFamilyOnMap={(ord, fam, tab) => {
             setOrderFilters([ord]);
             setFamilyFilter(fam);
-            setActiveTab(tab);
+            switchTab(tab);
           }}
         />
       )}
 
       {activeTab === "report" && (
         <DeepDiveReportView
-          onExploreAtlas={() => setActiveTab("acoustic")}
+          onExploreAtlas={() => switchTab("acoustic")}
         />
       )}
 
       {activeTab === "about" && (
         <MethodologyView
           meta={atlas.meta}
-          onExploreAtlas={() => setActiveTab("acoustic")}
+          onExploreAtlas={() => switchTab("acoustic")}
         />
       )}
 
@@ -970,8 +987,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Interactive Collapsible Order Color Legend */}
-      {showLegend && (
+      {/* Interactive Collapsible Order Color Legend (Acoustic only) */}
+      {showLegend && activeTab === "acoustic" && (
         <div className="order-legend-popover" role="region" aria-label="Avian order color legend">
           <div className="legend-header">
             <span>
@@ -1018,8 +1035,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Quick "How to Use" Popover */}
-      {showGuide && activeTab !== "about" && activeTab !== "report" && (
+      {/* Quick "How to Use" Popover (Acoustic only) */}
+      {showGuide && activeTab === "acoustic" && (
         <div className="guide-popover" role="region" aria-label="How to use the Atlas of Birdsong">
           <div className="legend-header">
             <span>How to Use the Atlas</span>
@@ -1047,8 +1064,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Mobile Tools Popover (compact secondary actions on small screens) */}
-      {isMobile && showMobileTools && activeTab !== "about" && activeTab !== "report" && (
+      {/* Mobile Tools Popover (Acoustic only) */}
+      {isMobile && showMobileTools && activeTab === "acoustic" && (
         <div className="mobile-tools-popover" role="region" aria-label="Map tools">
           <div className="legend-header">
             <span>Atlas Tools</span>
@@ -1103,8 +1120,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Bottom-Left Discovery & Map Controls */}
-      {activeTab !== "about" && activeTab !== "report" && (!isMobile || selectedIdx === null) && (
+      {/* Bottom-Left Discovery & Map Controls (Acoustic map only - never crowds World Map or Phylogeny) */}
+      {activeTab === "acoustic" && (!isMobile || selectedIdx === null) && (
         <div className="discovery-bar">
         <div className="vocal-layer-group" role="tablist" aria-label="Vocalization layer">
           <button
@@ -1139,24 +1156,36 @@ export default function App() {
           </button>
         </div>
         {loadingLayer && <span className="layer-loading-pill">Loading…</span>}
-        <button type="button" className="disc-btn" onClick={surpriseMe} title="Random bird (R)">
-          <Shuffle size={14} /> {isMobile ? "Surprise" : "Surprise Me"}
-        </button>
         {isMobile ? (
-          <button
-            type="button"
-            className={`disc-btn ${showMobileTools || showLegend || showGuide ? "disc-gold" : ""}`}
-            onClick={() => {
-              setShowMobileTools((v) => !v);
-              setShowLegend(false);
-              setShowGuide(false);
-            }}
-            aria-label="More map tools"
-          >
-            <SlidersHorizontal size={14} /> Tools
-          </button>
+          <div className="mobile-bar-actions">
+            <button
+              type="button"
+              className="mobile-circle-btn"
+              onClick={surpriseMe}
+              aria-label="Surprise me with a random bird"
+              title="Surprise Me"
+            >
+              <Shuffle size={15} />
+            </button>
+            <button
+              type="button"
+              className={`mobile-circle-btn ${showMobileTools || showLegend || showGuide ? "active" : ""}`}
+              onClick={() => {
+                setShowMobileTools((v) => !v);
+                setShowLegend(false);
+                setShowGuide(false);
+              }}
+              aria-label="More map tools"
+              title="Atlas Tools"
+            >
+              <SlidersHorizontal size={15} />
+            </button>
+          </div>
         ) : (
           <>
+            <button type="button" className="disc-btn" onClick={surpriseMe} title="Random bird (R)">
+              <Shuffle size={14} /> Surprise Me
+            </button>
             <button type="button" className="disc-btn disc-gold" onClick={jumpTopConvergent}>
               <Sparkles size={14} /> Convergent Lookalike
             </button>
@@ -1198,8 +1227,8 @@ export default function App() {
       </div>
       )}
 
-      {/* Arc Legend Pill (Bottom-Right when drawer closed) */}
-      {selectedIdx === null && activeTab !== "about" && activeTab !== "report" && (
+      {/* Arc Legend Pill (Bottom-Right on Acoustic & World Map only, when drawer closed) */}
+      {selectedIdx === null && (activeTab === "acoustic" || activeTab === "world") && (
         <div className="arc-legend">
           <span className="legend-item">
             <span className="leg-line leg-gold" /> Cross-family lookalike
@@ -1210,8 +1239,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Right-Hand Field-Guide Drawer */}
-      {selectedIdx !== null && activeAtlas && activeAtlas.species[selectedIdx] && (
+      {/* Right-Hand Field-Guide Drawer (hidden on reading tabs so it never hovers over Deep Dive / How It's Made) */}
+      {selectedIdx !== null && activeTab !== "report" && activeTab !== "about" && activeAtlas && activeAtlas.species[selectedIdx] && (
         <SpeciesDrawer
           species={activeAtlas.species[selectedIdx]}
           allSpecies={activeAtlas.species}
@@ -1226,7 +1255,7 @@ export default function App() {
           }}
           onFilterFamily={(fam) => setFamilyFilter(fam)}
           onFilterRegion={(reg) => setRegionFilter(reg)}
-          onOpenWorldMap={() => setActiveTab("world")}
+          onOpenWorldMap={() => switchTab("world", true)}
           onClose={() => setSelectedIdx(null)}
         />
       )}

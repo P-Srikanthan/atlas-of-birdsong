@@ -1830,7 +1830,7 @@ button, input, select {
 
 .geo-controls-bar {
   position: absolute;
-  bottom: 66px;
+  bottom: 18px;
   left: 20px;
   z-index: 20;
   display: flex;
@@ -2954,7 +2954,7 @@ button, input, select {
   z-index: 10;
   overflow-y: auto;
   background: var(--paper);
-  padding: 136px 24px 80px;
+  padding: 136px 24px 40px;
   transition: padding-right 180ms var(--ease-out);
 }
 
@@ -3352,6 +3352,33 @@ button, input, select {
   }
 }
 
+.mobile-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mobile-circle-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.mobile-circle-btn.active {
+  border-color: var(--vermilion);
+  background: var(--vermilion-soft);
+  color: var(--vermilion);
+}
+
 @media (max-width: 768px) {
   .top-chrome {
     top: 10px;
@@ -3365,7 +3392,7 @@ button, input, select {
   }
 
   .brand-card h1 {
-    font-size: 1.22rem;
+    font-size: 1.18rem;
   }
 
   .brand-sub,
@@ -3378,26 +3405,55 @@ button, input, select {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    gap: 14px;
+    gap: 16px;
     margin-top: 6px;
     padding-top: 6px;
+  }
+
+  .view-switcher button svg {
+    display: none;
   }
 
   .view-switcher::-webkit-scrollbar {
     display: none;
   }
 
+  /* Centered floating pill dock on mobile Acoustic view */
   .discovery-bar {
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    left: 10px;
-    right: 10px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: auto;
+    max-width: calc(100vw - 20px);
     flex-wrap: nowrap;
-    justify-content: space-between;
+    justify-content: center;
     gap: 6px;
+    padding: 4px 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid var(--rule);
+    box-shadow: 0 8px 24px rgba(20, 23, 26, 0.12);
+    pointer-events: auto;
+  }
+
+  .discovery-bar .vocal-layer-group {
+    border: none;
+    box-shadow: none;
+    background: var(--paper-tint);
+    border-radius: 999px;
+    padding: 2px;
+  }
+
+  .discovery-bar .vocal-layer-group button {
+    border-right: none;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 0.78rem;
   }
 
   .geo-controls-bar {
-    bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     left: 10px;
     right: 10px;
     flex-wrap: nowrap;
@@ -3420,8 +3476,9 @@ button, input, select {
   }
 
   .order-legend-popover,
-  .guide-popover {
-    bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+  .guide-popover,
+  .mobile-tools-popover {
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
     left: 10px;
     right: 10px;
     width: auto;
@@ -3437,7 +3494,7 @@ button, input, select {
     right: 0;
     bottom: 0;
     width: 100%;
-    height: 64dvh;
+    height: 56dvh;
     border-left: none;
     border-top: 1px solid var(--rule-strong);
     border-radius: 14px 14px 0 0;
@@ -3447,7 +3504,7 @@ button, input, select {
   }
 
   .drawer.sheet-expanded {
-    height: 92dvh;
+    height: 90dvh;
   }
 
   .drawer-sheet-handle {
@@ -3476,11 +3533,11 @@ button, input, select {
   }
 
   .photo-frame {
-    height: 176px;
+    height: 168px;
   }
 
   .ptree-root {
-    padding: 102px 10px 72px;
+    padding: 100px 10px 28px;
   }
 
   .ptree-search {
