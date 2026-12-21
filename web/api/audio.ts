@@ -5,8 +5,8 @@ import { Readable } from "node:stream";
  * - Strictly allowlists https://xeno-canto.org/ URLs (no open proxy).
  * - Streams upstream chunks directly instead of buffering full MP3s into RAM
  *   so browser playback starts immediately on the first kilobytes.
- * - Forwards HTTP Range headers so seeking to the 5-second window is fast.
- * - Sets CDN Cache-Control (s-maxage=86400) so Vercel Edge caches repeated listens.
+ * - Forwards HTTP Range headers so iOS Safari and Android Chrome seeking works cleanly.
+ * - Prevents Vercel Edge CDN from caching partial 206 byte-range probes under the full URL.
  */
 export default async function handler(req: any, res: any) {
   if (req.method === "OPTIONS") {
@@ -22,14 +22,16 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
+    const hasRange = typeof req.headers?.range === "string" && req.headers.range.length > 0;
     const upstreamHeaders: Record<string, string> = {
       "User-Agent": "AtlasOfBirdsong/1.0",
     };
-    if (typeof req.headers?.range === "string") {
+    if (hasRange) {
       upstreamHeaders["Range"] = req.headers.range;
     }
 
     const upstream = await fetch(rawUrl, {
+      method: req.method === "HEAD" ? "HEAD" : "GET",
       redirect: "follow",
       headers: upstreamHeaders,
     });
@@ -38,13 +40,16 @@ export default async function handler(req: any, res: any) {
       return res.status(upstream.status || 502).send("Upstream audio fetch failed");
     }
 
-    const contentType = upstream.headers.get("content-type") || "audio/mpeg";
+    const rawType = upstream.headers.get("content-type") || "";
+    const contentType =
+      !rawType || rawType.toLowerCase().includes("octet-stream") ? "audio/mpeg" : rawType;
     const contentLength = upstream.headers.get("content-length");
     const contentRange = upstream.headers.get("content-range");
     const acceptRanges = upstream.headers.get("accept-ranges") || "bytes";
 
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Expose-Headers", "Content-Length, Content-Range, Accept-Ranges");
+    res.setHeader("Vary", "Range");
     res.setHeader("Content-Type", contentType);
     res.setHeader("Accept-Ranges", acceptRanges);
     if (contentLength) {
@@ -53,8 +58,13 @@ export default async function handler(req: any, res: any) {
     if (contentRange) {
       res.setHeader("Content-Range", contentRange);
     }
-    // Cache at Vercel Edge CDN for 24h (browser for 1h) so repeat listens never hit Xeno-Canto
-    res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+
+    // Never share-cache partial 206 Range probes (breaks iOS Safari bytes=0-1 handshake)
+    if (hasRange || upstream.status === 206) {
+      res.setHeader("Cache-Control", "private, no-store");
+    } else {
+      res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800");
+    }
 
     res.status(upstream.status === 206 ? 206 : 200);
 

@@ -13,6 +13,19 @@ interface Props {
 const CSS_W = 330;
 const CSS_H = 78;
 
+function detectMobileBrowser(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent || "";
+  if (/Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
+    return true;
+  }
+  // iPadOS 13+ reports Macintosh UA with multi-touch
+  if (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1) {
+    return true;
+  }
+  return false;
+}
+
 export const SpectrogramPlayer: React.FC<Props> = ({
   url,
   startSec = 0,
@@ -20,6 +33,7 @@ export const SpectrogramPlayer: React.FC<Props> = ({
   license,
   autoPlay = false,
 }) => {
+  const isMobileRef = useRef<boolean>(detectMobileBrowser());
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const ctxRef = useRef<AudioContext | null>(null);
@@ -79,18 +93,21 @@ export const SpectrogramPlayer: React.FC<Props> = ({
     };
   }, [clearCanvas]);
 
-  const ensureAnalyser = useCallback(async () => {
-    if (!audioRef.current) return;
+  // Synchronous Web Audio setup for desktop only.
+  // Mobile (iOS Safari, Chrome on iOS, Android) uses native <audio> directly so audio
+  // plays reliably even when the iPhone hardware silent switch is on and avoids WebKit
+  // MediaElementAudioSourceNode silence/stalling bugs.
+  const connectDesktopAnalyserSync = useCallback(() => {
+    if (isMobileRef.current || !audioRef.current) return;
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioCtx) return;
       const actx = ctxRef.current || new AudioCtx();
       ctxRef.current = actx;
       if (actx.state === "suspended") {
-        await actx.resume();
+        actx.resume().catch(() => {});
       }
-      // ONLY route <audio> through Web Audio once the AudioContext is actually running
-      // (prevents silent playback if browser autoplay policy keeps AudioContext suspended)
-      if (actx.state === "running" && !sourceConnectedRef.current) {
+      if (!sourceConnectedRef.current) {
         const analyser = actx.createAnalyser();
         analyser.fftSize = 1024;
         analyser.smoothingTimeConstant = 0.55;
@@ -103,6 +120,21 @@ export const SpectrogramPlayer: React.FC<Props> = ({
     } catch {
       // Fall back to native <audio> output so user always hears sound
     }
+  }, []);
+
+  const applyPendingSeek = useCallback((el: HTMLAudioElement) => {
+    if (pendingSeekRef.current === null) return;
+    const target = pendingSeekRef.current;
+    if (!isFinite(el.duration) || el.duration <= 0) return;
+    if (el.duration > target + 1) {
+      try {
+        el.currentTime = target;
+        setCurrentTime(target);
+      } catch {
+        // Ignore if browser is not yet seekable
+      }
+    }
+    pendingSeekRef.current = null;
   }, []);
 
   const proxiedUrl =
@@ -125,10 +157,12 @@ export const SpectrogramPlayer: React.FC<Props> = ({
     audio.pause();
     audio.muted = false;
     audio.volume = 1.0;
-    audio.load();
+    if (proxiedUrl) {
+      audio.load();
+    }
   }, [proxiedUrl, startSec, clearCanvas]);
 
-  // Real-time HiDPI FFT scrolling spectrogram loop (0 - 12 kHz accurately scaled)
+  // Real-time HiDPI FFT scrolling spectrogram loop (desktop) + live acoustic pulse (mobile native audio)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -138,6 +172,7 @@ export const SpectrogramPlayer: React.FC<Props> = ({
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const stepPx = Math.max(2, Math.round(2 * dpr));
     let bins = new Uint8Array(512);
+    let tick = 0;
 
     const draw = () => {
       rafRef.current = requestAnimationFrame(draw);
@@ -145,10 +180,10 @@ export const SpectrogramPlayer: React.FC<Props> = ({
 
       const w = canvas.width;
       const h = canvas.height;
-      g.drawImage(canvas, stepPx, 0, w - stepPx, h, 0, 0, w - stepPx, h);
-
       const analyser = analyserRef.current;
+
       if (analyser) {
+        g.drawImage(canvas, stepPx, 0, w - stepPx, h, 0, 0, w - stepPx, h);
         if (bins.length !== analyser.frequencyBinCount) {
           bins = new Uint8Array(analyser.frequencyBinCount);
         }
@@ -174,8 +209,28 @@ export const SpectrogramPlayer: React.FC<Props> = ({
           g.fillRect(w - stepPx, y, stepPx, 1);
         }
       } else {
+        // Mobile native playback visual: smooth animated amber harmonic bars
+        tick += 0.08;
         g.fillStyle = "#151412";
-        g.fillRect(w - stepPx, 0, stepPx, h);
+        g.fillRect(0, 0, w, h);
+
+        const barCount = 36;
+        const padX = Math.round(44 * dpr);
+        const usableW = Math.max(40, w - padX - Math.round(12 * dpr));
+        const barStep = usableW / barCount;
+        const barW = Math.max(2, Math.floor(barStep * 0.56));
+        const midY = h / 2;
+
+        for (let i = 0; i < barCount; i++) {
+          const phase = tick + i * 0.42;
+          const amp =
+            0.22 +
+            0.42 * Math.abs(Math.sin(phase)) * (0.65 + 0.35 * Math.cos(tick * 0.7 - i * 0.25));
+          const barH = Math.max(4 * dpr, amp * (h * 0.72));
+          const x = padX + i * barStep;
+          g.fillStyle = `rgba(217, 119, 6, ${0.45 + amp * 0.5})`;
+          g.fillRect(x, midY - barH / 2, barW, barH);
+        }
       }
     };
 
@@ -183,52 +238,68 @@ export const SpectrogramPlayer: React.FC<Props> = ({
     return () => cancelAnimationFrame(rafRef.current);
   }, [playing]);
 
-  const togglePlay = useCallback(async () => {
+  const startPlaybackSync = useCallback(
+    (el: HTMLAudioElement) => {
+      setError(null);
+      connectDesktopAnalyserSync();
+      const playPromise = el.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise
+          .then(() => {
+            setPlaying(true);
+            setHasPlayed(true);
+          })
+          .catch((err: any) => {
+            if (err?.name === "AbortError") return;
+            if (err?.name === "NotAllowedError") {
+              setError("Tap Play to listen");
+            } else {
+              setError("Audio stream unavailable");
+            }
+            setPlaying(false);
+          });
+      }
+    },
+    [connectDesktopAnalyserSync]
+  );
+
+  const togglePlay = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
     if (playing) {
       audio.pause();
       setPlaying(false);
     } else {
-      setError(null);
-      await ensureAnalyser();
-      try {
-        await audio.play();
-        setPlaying(true);
-      } catch {
-        setError("Audio stream unavailable");
-      }
+      startPlaybackSync(audio);
     }
-  }, [playing, ensureAnalyser]);
+  }, [playing, startPlaybackSync]);
 
-  const jumpToPerchWindow = useCallback(async () => {
+  const jumpToPerchWindow = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    await ensureAnalyser();
-    const target = Math.max(0, Math.min(startSec, Math.max(0, duration - 1)));
-    audio.currentTime = target;
-    setCurrentTime(target);
+    const target = duration > 0 ? Math.max(0, Math.min(startSec, Math.max(0, duration - 1))) : startSec;
     try {
-      await audio.play();
-      setPlaying(true);
+      audio.currentTime = target;
+      setCurrentTime(target);
+      pendingSeekRef.current = null;
     } catch {
-      /* ignore */
+      pendingSeekRef.current = target;
     }
-  }, [startSec, duration, ensureAnalyser]);
+    startPlaybackSync(audio);
+  }, [startSec, duration, startPlaybackSync]);
 
-  const replayFromStart = useCallback(async () => {
+  const replayFromStart = useCallback(() => {
     const audio = audioRef.current;
     if (!audio) return;
-    await ensureAnalyser();
-    audio.currentTime = 0;
-    setCurrentTime(0);
+    pendingSeekRef.current = null;
     try {
-      await audio.play();
-      setPlaying(true);
+      audio.currentTime = 0;
+      setCurrentTime(0);
     } catch {
-      /* ignore */
+      // Ignore if not yet seekable
     }
-  }, [ensureAnalyser]);
+    startPlaybackSync(audio);
+  }, [startPlaybackSync]);
 
   // Spacebar toggles play/pause when not typing in an input
   useEffect(() => {
@@ -258,23 +329,24 @@ export const SpectrogramPlayer: React.FC<Props> = ({
       <audio
         ref={audioRef}
         src={proxiedUrl}
-        crossOrigin="anonymous"
-        preload="auto"
+        crossOrigin={isMobileRef.current ? undefined : "anonymous"}
+        preload={isMobileRef.current ? "metadata" : "auto"}
+        playsInline
         onLoadedMetadata={(e) => {
           const el = e.currentTarget;
           setDuration(el.duration || 0);
-          if (pendingSeekRef.current !== null && el.duration > pendingSeekRef.current + 1) {
-            el.currentTime = pendingSeekRef.current;
-            setCurrentTime(pendingSeekRef.current);
-          }
-          pendingSeekRef.current = null;
-          if (autoPlay) {
-            ensureAnalyser().then(() => {
-              el.play().catch(() => {});
-            });
+          applyPendingSeek(el);
+          // Mobile browsers block non-gesture autoplay; let mobile users tap Play cleanly
+          if (autoPlay && !isMobileRef.current) {
+            connectDesktopAnalyserSync();
+            el.play().catch(() => {});
           }
         }}
-        onPlaying={() => {
+        onCanPlay={(e) => {
+          applyPendingSeek(e.currentTarget);
+        }}
+        onPlaying={(e) => {
+          applyPendingSeek(e.currentTarget);
           setPlaying(true);
           setHasPlayed(true);
         }}
@@ -308,7 +380,7 @@ export const SpectrogramPlayer: React.FC<Props> = ({
               <span />
               <span />
             </span>
-            <span>Play for live spectrogram</span>
+            <span>{isMobileRef.current ? "Tap to listen" : "Play for live spectrogram"}</span>
           </button>
         )}
         {startSec > 0 && (
@@ -348,7 +420,7 @@ export const SpectrogramPlayer: React.FC<Props> = ({
             <div
               className="spec-win-highlight"
               style={{ left: `${winLeftPct}%`, width: `${Math.max(3, winWidthPct)}%` }}
-              title={`Perch 2.0 5s window (${startSec.toFixed(0)}s–${(startSec + 5).toFixed(0)}s)`}
+              title={`Perch 2.0 5s window (${startSec.toFixed(0)}s-${(startSec + 5).toFixed(0)}s)`}
             />
           )}
           <input
@@ -360,7 +432,13 @@ export const SpectrogramPlayer: React.FC<Props> = ({
             value={Math.min(currentTime, duration || 1)}
             onChange={(e) => {
               const t = Number(e.target.value);
-              if (audioRef.current) audioRef.current.currentTime = t;
+              if (audioRef.current) {
+                try {
+                  audioRef.current.currentTime = t;
+                } catch {
+                  // Ignore if not yet seekable
+                }
+              }
               setCurrentTime(t);
             }}
             className="spec-scrubber"
